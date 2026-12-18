@@ -22,6 +22,20 @@ window.AST = (function () {
   var LAYOUT_KEY = 'artShowTracker.layout';
   var CATALOGUE_KEY = 'artShowTracker.catalogue';
   var ROUTECACHE_KEY = 'artShowTracker.routecache';
+  var LEDGER_KEY = 'artShowTracker.ledger';
+
+  /* ---- ledgers -------------------------------------------------------------
+     One artist can run two seasons that never meet: a winter run of Florida
+     shows and a summer run out west. A show belongs to exactly one ledger.
+     '' is Winter and is what every show that existed before ledgers keeps,
+     so nothing already in a season moves. Which ledger you are looking at is
+     a device pref, like the theme; it never changes a show. */
+  var LEDGERS = [
+    { value:'',       label:'Winter' },
+    { value:'summer', label:'Summer' }
+  ];
+  var LEDGER_LABEL = Object.fromEntries(LEDGERS.map(function (l) { return [l.value, l.label]; }));
+  function ledgerOf(v) { return v === 'summer' ? 'summer' : ''; }
 
   var STATUSES = [
     { value:'interested',   label:'Interested' },
@@ -107,6 +121,9 @@ window.AST = (function () {
       /* Which catalogue record this came from, so All shows can tell you it
          is already in the ledger without matching on name. */
       catalogueId: input.catalogueId || '',
+      /* Which ledger the show lives in: '' Winter (every older show), or
+         'summer'. See LEDGERS. */
+      ledger: ledgerOf(input.ledger),
       // Tombstone. Sync is last-write-wins on updatedAt, so a delete has to
       // stay as a row or the other device simply pushes the show back.
       deletedAt: input.deletedAt || null,
@@ -1206,13 +1223,51 @@ window.AST = (function () {
     setCatalogue: function (state) { return writeJSON(CATALOGUE_KEY, state); }
   };
 
+  /* The ledger this device is looking at. Not show data: a lens. */
+  var Ledger = {
+    LEDGERS: LEDGERS, LABEL: LEDGER_LABEL,
+    current: function () { return ledgerOf(readJSON(LEDGER_KEY)); },
+    set: function (v) { v = ledgerOf(v); return writeJSON(LEDGER_KEY, v ? v : null); },
+    label: function (v) { return LEDGER_LABEL[ledgerOf(arguments.length ? v : Ledger.current())]; },
+    is: function (show) { return ledgerOf(show && show.ledger) === Ledger.current(); }
+  };
+
   var backend = LocalStore;
   var Store = {
-    list:       function ()      { return backend.list(); },
+    /* Shows are read and written through the current ledger. Every page asks
+       for list(), so every page sees one ledger; the other is untouched. */
+    list:       function ()      {
+      return backend.list().then(function (rows) { return rows.filter(Ledger.is); });
+    },
+    /** Every live show in every ledger — for backups, never for a page. */
+    listAllLedgers: function () { return backend.list(); },
     get:        function (id)    { return backend.get(id); },
-    upsert:     function (show)  { return backend.upsert(show); },
+    /* A new show lands in the ledger you are looking at. A show that already
+       exists keeps its own ledger, whatever you are looking at. */
+    upsert:     function (show)  {
+      var cur = Ledger.current();
+      if (!show || ledgerOf(show.ledger) || !cur) return backend.upsert(show);
+      return backend.get(show.id).then(function (was) {
+        return backend.upsert(was ? show : Object.assign({}, show, { ledger: cur }));
+      });
+    },
     remove:     function (id)    { return backend.remove(id); },
-    replaceAll: function (shows) { return backend.replaceAll(shows); },
+    /* Replaces THIS ledger's season. The other ledger's shows are carried
+       over untouched, so a re-import into Summer can never empty Winter. */
+    replaceAll: function (shows) {
+      var cur = Ledger.current();
+      var incoming = (shows || []).map(function (s) {
+        /* A row that already says its ledger (a full backup, say) keeps it;
+           one that says nothing (an old export, a paste) joins this one. */
+        return s && s.ledger !== undefined ? s : Object.assign({}, s, { ledger: cur });
+      });
+      var ids = {};
+      incoming.forEach(function (s) { if (s.id) ids[s.id] = true; });
+      return backend.list().then(function (all) {
+        var others = all.filter(function (s) { return !Ledger.is(s) && !ids[s.id]; });
+        return backend.replaceAll(others.concat(incoming));
+      }).then(function (rows) { return (rows || []).filter(Ledger.is); });
+    },
     /* The calendar. A backend that has not implemented events yet degrades to
        the local one rather than throwing, which is what keeps the calendar
        working while the remote `events` table does not exist. */
@@ -1599,6 +1654,7 @@ window.AST = (function () {
     EVENT_KINDS: EVENT_KINDS, EVENT_KIND_LABEL: EVENT_KIND_LABEL,
     numOrNull: numOrNull, clampRating: clampRating, migrate: migrate,
     SAMPLE: SAMPLE, Store: Store, LocalStore: LocalStore,
+    Ledger: Ledger, LEDGERS: LEDGERS, LEDGER_LABEL: LEDGER_LABEL,
     useStore: useStore, currentStore: currentStore, Settings: Settings,
     setNotifier: function (fn) { notify = fn; },
     parseISO: parseISO, today: today, todayISO: todayISO, daysUntil: daysUntil,
