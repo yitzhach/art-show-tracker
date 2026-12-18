@@ -948,6 +948,10 @@ body.is-splitting-v .leaflet-container { pointer-events:none; }
 .nav-item-note { font-size:12.5px; color:var(--muted); text-transform:none; letter-spacing:0; }
 .nav-item.is-here { background:var(--surface); }
 .nav-actions { border-top:2px solid var(--line); display:flex; flex-direction:column; }
+.nav-ledger { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; border-bottom:2px solid var(--line); }
+.nav-ledger-opts { display:flex; gap:4px; }
+.nav-ledger-btn.is-on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.nav-ledger-tag { font-size:0.8em; padding:1px 6px; border:1px solid currentColor; border-radius:999px; }
 .nav-action {
   display:flex; flex-direction:column; gap:2px; align-items:flex-start; text-align:left;
   padding:11px 14px; border:0; border-bottom:1px solid var(--line); background:none;

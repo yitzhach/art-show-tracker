@@ -102,6 +102,7 @@ window.ASTStudio = (function () {
     meta.checkedAt = blankToNull(show.checkedAt);
     meta.source = show.source;
     meta.catalogueId = blankToNull(show.catalogueId);
+    meta.ledger = show.ledger || null;
     meta.trackerCreatedAt = show.createdAt || null;
     fields.meta = meta;
     return fields;
@@ -134,6 +135,7 @@ window.ASTStudio = (function () {
       checkedAt: nullToBlank(m.checkedAt),
       source: m.source,
       catalogueId: nullToBlank(m.catalogueId),
+      ledger: m.ledger || '',
       deletedAt: rec.deletedAt || null,
       createdAt: m.trackerCreatedAt || rec.createdAt,
       updatedAt: rec.updatedAt || new Date().toISOString()

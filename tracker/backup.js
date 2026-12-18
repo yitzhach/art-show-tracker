@@ -116,7 +116,8 @@ window.ASTBackup = (function () {
     var owned = synced();
     var reads = [];
     if (owned.indexOf('shows') !== -1) {
-      reads.push(A.Store.list().then(function (rows) { db.shows = rows; }));
+      /* Every ledger, not just the one on screen: a backup is the whole season. */
+      reads.push((A.Store.listAllLedgers || A.Store.list)().then(function (rows) { db.shows = rows; }));
     }
     if (owned.indexOf('sales') !== -1) {
       reads.push(A.Store.listSales().then(function (rows) { db.sales = rows; }));

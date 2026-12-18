@@ -75,7 +75,9 @@ var ASTNav = (function () {
     btn.innerHTML =
       '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
       'stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
-      '<path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span>Menu</span>';
+      '<path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span>Menu</span>' +
+      (window.AST && window.AST.Ledger && window.AST.Ledger.current()
+        ? ' <span class="nav-ledger-tag">' + esc(window.AST.Ledger.label()) + '</span>' : '');
 
     var list = document.createElement('div');
     list.className = 'nav-list';
@@ -104,6 +106,31 @@ var ASTNav = (function () {
       '<span class="nav-item-label">Sync now</span>' +
       '<span class="nav-item-note" id="navSyncNote"></span></button>';
     list.appendChild(acts);
+
+    /* Which ledger every page is showing: Winter or Summer. Switching is a
+       device pref and a reload, so every page reads the same ledger. */
+    var L = window.AST && window.AST.Ledger;
+    if (L) {
+      var led = document.createElement('div');
+      led.className = 'nav-ledger';
+      led.setAttribute('role', 'group');
+      led.setAttribute('aria-label', 'Ledger');
+      led.innerHTML = '<span class="nav-item-label">Ledger</span>' +
+        '<span class="nav-ledger-opts">' + L.LEDGERS.map(function (l) {
+          var on = l.value === L.current();
+          return '<button type="button" class="btn btn-quiet nav-ledger-btn' + (on ? ' is-on' : '') +
+            '" data-ledger="' + esc(l.value) + '" aria-pressed="' + on + '">' + esc(l.label) + '</button>';
+        }).join('') + '</span>';
+      list.insertBefore(led, list.firstChild);
+      led.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-ledger]');
+        if (!b) return;
+        e.stopPropagation();
+        if (b.getAttribute('data-ledger') === L.current()) { close(); return; }
+        L.set(b.getAttribute('data-ledger'));
+        window.location.reload();
+      });
+    }
     var accountNote = acts.querySelector('#navAccountNote');
     var syncBtn = acts.querySelector('#navSyncNow');
     var syncNote = acts.querySelector('#navSyncNote');
