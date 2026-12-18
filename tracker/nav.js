@@ -115,11 +115,12 @@ var ASTNav = (function () {
       led.className = 'nav-ledger';
       led.setAttribute('role', 'group');
       led.setAttribute('aria-label', 'Ledger');
-      led.innerHTML = '<span class="nav-item-label">Ledger</span>' +
+      led.innerHTML = '<span class="nav-item-label" aria-hidden="true">Ledger</span>' +
         '<span class="nav-ledger-opts">' + L.LEDGERS.map(function (l) {
           var on = l.value === L.current();
           return '<button type="button" class="btn btn-quiet nav-ledger-btn' + (on ? ' is-on' : '') +
-            '" data-ledger="' + esc(l.value) + '" aria-pressed="' + on + '">' + esc(l.label) + '</button>';
+            '" role="menuitemradio" data-ledger="' + esc(l.value) + '" aria-checked="' + on + '">' +
+            esc(l.label) + '</button>';
         }).join('') + '</span>';
       list.insertBefore(led, list.firstChild);
       led.addEventListener('click', function (e) {
