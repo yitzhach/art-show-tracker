@@ -218,6 +218,23 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
   check('text with no show in it says so and stays on the paste box', await p.isVisible('#impStep1') &&
         /looked like a show/.test(await p.textContent('#impParseNote')));
 
+  /* Only a link: nothing opens web pages, so ask for the page's text (Art-Talk-Back D-186). */
+  await p.fill('#impPasteLink', '');
+  await p.fill('#impPasteText', 'https://www.zapplication.org/event-info.php?ID=14704');
+  await p.click('#impNext');
+  await p.waitForTimeout(200);
+  const linkNote = await p.textContent('#impParseNote');
+  check('a Zapplication link alone asks for the page text, and says why', await p.isVisible('#impStep1') &&
+        /only a link/.test(linkNote) && /Zapplication/.test(linkNote) && /copy its text/i.test(linkNote), linkNote);
+  check('the link moves to the link box', (await p.inputValue('#impPasteLink')).includes('zapplication.org'));
+  await p.fill('#impPasteLink', '');
+  await p.fill('#impPasteText', 'https://example.net/artwalk/apply');
+  await p.click('#impNext');
+  await p.waitForTimeout(200);
+  const otherNote = await p.textContent('#impParseNote');
+  check('another link alone asks for the text without naming Zapplication', /only a link/.test(otherNote) && !/Zapplication/.test(otherNote), otherNote);
+  await p.fill('#impPasteLink', '');
+
   /* ---- B3: a page shared to the installed app ------------------------------ */
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tracker', 'manifest.webmanifest'), 'utf8'));
   const st = manifest.share_target || {};
