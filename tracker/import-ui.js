@@ -99,6 +99,17 @@ window.ASTImportUI = (function () {
       note('#impParseNote', 'The link must be a web address starting with http:// or https:// — or leave it empty.', true);
       return;
     }
+    // Only a link (or several): nothing here opens a web page, so ask for the page's text instead.
+    var words = text.trim().split(/\s+/);
+    if (words.every(function (w) { return /^(https?:\/\/|www\.)\S+$/i.test(w); })) {
+      if (!link && /^https?:\/\//i.test(words[0])) $('#impPasteLink').value = words[0];
+      var zapp = words.some(function (w) { return /(^|[\/.])zapplication\.org([\/?#:]|$)/i.test(w); });
+      note('#impParseNote', 'That is only a link, and this app doesn\'t open web pages' +
+        (zapp ? ' (Zapplication\'s terms don\'t allow apps to read its pages)' : '') +
+        '. Open the page, copy its text (Select All, then Copy) and paste it here. ' +
+        'Signed in to your studio account, you can also send the assistant a screenshot or PDF of the page.', true);
+      return;
+    }
     var out = I.readAny(text, { url: link });
     if (out.mode === 'none') {
       note('#impParseNote', 'Nothing in that text looked like a show. Copy the part that gives the show\'s ' +

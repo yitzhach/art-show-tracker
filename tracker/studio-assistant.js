@@ -8,6 +8,14 @@
    the artist taps Confirm, and every saved change has Undo. When a name could
    mean several shows, the matches come back as buttons to tap.
 
+   Files (Art-Talk-Back D-186): the paperclip, or pasting a picture, attaches
+   up to three screenshots, photos or PDFs of show information. Pictures are
+   redrawn here as JPEG no larger than the studio takes (an iPhone's HEIC too,
+   where the browser can open it); a PDF goes as it is. The assistant reads
+   them and proposes each show as a confirm card. A message that is only a
+   link is not sent: nothing opens web pages (Zapplication's terms forbid it),
+   so the panel asks for a screenshot, PDF or the page's text instead.
+
    Honesty rules, as everywhere in this app:
      - It says "Saved" only after the studio answered.
      - Offline, it says the assistant needs a connection; the rest of the app
@@ -98,6 +106,81 @@
     } catch (_) {}
   }
 
+  /* ---- Attached files (D-186) ---------------------------------------- */
+  var MAX_FILES = 3;
+  var MAX_IMAGE_CHARS = 1900000;   // the studio takes 2,000,000 base64 characters a picture
+  var MAX_PDF_CHARS = 5900000;     // and 6,000,000 a PDF (about 4 MB)
+  var IMAGE_NAME = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
+  function isPdf(f) { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''); }
+  function isImage(f) { return /^image\//.test(f.type || '') || IMAGE_NAME.test(f.name || ''); }
+  function readDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result)); };
+      r.onerror = function () { reject(r.error || new Error('read')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+  /**
+   * A picture redrawn as a JPEG the studio will take: longest side 2000px at
+   * most, smaller until it fits. Any type the browser can open works, an
+   * iPhone's HEIC included on Safari. { mediaType, data } with bare base64.
+   */
+  function shrinkImage(file) {
+    return loadImage(file).then(function (img) {
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h) throw new Error('decode');
+      var side = 2000, quality = 0.85;
+      for (var tries = 0; tries < 8; tries++) {
+        var k = Math.min(1, side / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // a transparent PNG stays readable
+        g.drawImage(img, 0, 0, c.width, c.height);
+        var data = c.toDataURL('image/jpeg', quality).split(',')[1] || '';
+        if (data && data.length <= MAX_IMAGE_CHARS) return { mediaType: 'image/jpeg', data: data };
+        if (quality > 0.6) quality -= 0.15; else side = Math.round(side * 0.75);
+      }
+      throw new Error('size');
+    });
+  }
+  /** A file the artist chose or pasted -> { name, kind, mediaType, data }, or an Error with a plain message. */
+  function prepareFile(file) {
+    if (isPdf(file)) {
+      return readDataUrl(file).then(function (u) {
+        var data = u.split(',')[1] || '';
+        if (!data) throw new Error('That PDF looks empty.');
+        if (data.length > MAX_PDF_CHARS) throw new Error('That PDF is over 4 MB. Send a screenshot of the page that lists the shows instead.');
+        return { name: file.name || 'document.pdf', kind: 'PDF', mediaType: 'application/pdf', data: data };
+      });
+    }
+    if (isImage(file)) {
+      return shrinkImage(file).then(function (r) {
+        return { name: file.name || 'picture', kind: 'picture', mediaType: r.mediaType, data: r.data };
+      }, function () {
+        throw new Error('This browser can\u2019t open ' + (file.name || 'that picture') + '. Take a screenshot of it, or save it as a JPEG, and add that.');
+      });
+    }
+    return Promise.reject(new Error((file.name || 'That file') + ' isn\u2019t a picture or a PDF. The assistant reads screenshots, photos and PDFs.'));
+  }
+  /** True when the message is nothing but links (the panel never opens a page). */
+  var ONLY_LINK = /^(https?:\/\/|www\.)\S+$/i;
+  function onlyLinks(text) {
+    var words = String(text || '').trim().split(/\s+/);
+    return !!words[0] && words.every(function (w) { return ONLY_LINK.test(w); });
+  }
+  function isZapp(text) { return /(^|[\/.\s])zapplication\.org([\/?#:\s]|$)/i.test(String(text || '')); }
+  var PAPERCLIP = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
+
   var CSS = [
     '*,*::before,*::after{box-sizing:border-box}',
     ':host{position:fixed;left:16px;bottom:16px;z-index:1900;font:inherit;color:var(--ink,#171717)}',
@@ -157,6 +240,13 @@
     '.replies[hidden]{display:none}',
     '.replies .hint{width:100%;margin:0;font-size:12px;color:var(--muted,#737373)}',
     '.note{margin:0;padding:0 14px 10px;font-size:14px;color:var(--warn,#b45309)}',
+    'button.attach{font:inherit;flex:none;width:40px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:8px;border:1px solid var(--line,#e5e5e5);background:var(--surface,#fff);color:inherit;cursor:pointer}',
+    'button.attach svg{width:20px;height:20px}',
+    '.files{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}',
+    '.files[hidden]{display:none}',
+    '.chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 4px 4px 10px;border-radius:999px;border:1px solid var(--line,#e5e5e5);font-size:13px}',
+    '.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}',
+    '.chip button{font:inherit;font-size:16px;line-height:1;border:none;background:none;color:inherit;cursor:pointer;padding:2px 6px}',
     '.note[hidden]{display:none}',
     /* Phones: the pill shrinks to a round icon, so it covers less of the page. */
     '@media (max-width:700px){.launch{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}.launch span{display:none}.launch svg{display:block}}'
@@ -350,6 +440,12 @@
     this.picks = el('div', { class: 'picks', hidden: true });
     this.input = el('textarea', { rows: '2', 'aria-label': 'Message to the assistant', placeholder: 'e.g. sold two heron prints for $90 each, cash' });
     this.sendBtn = el('button', { class: 'btn primary', type: 'submit', text: 'Send' });
+    this.attached = [];
+    this.fileInput = el('input', { type: 'file', multiple: '', hidden: true, 'aria-hidden': 'true', tabindex: '-1',
+      accept: 'image/*,.heic,.heif,application/pdf,.pdf' });
+    this.attachBtn = el('button', { class: 'attach', type: 'button', 'aria-label': 'Add a screenshot, photo or PDF', title: 'Add a screenshot, photo or PDF' });
+    this.attachBtn.insertAdjacentHTML('beforeend', PAPERCLIP);
+    this.filesBox = el('div', { class: 'files', hidden: true, 'aria-label': 'Attached files' });
     this.note = el('p', { class: 'note', role: 'status', hidden: true });
     var close = el('button', { class: 'close', type: 'button', 'aria-label': 'Close the assistant', text: '×' });
     this.shrinkBtn = el('button', { class: 'shrink', type: 'button', 'aria-label': 'Shrink the assistant to its title bar', title: 'Shrink', text: '–' });
@@ -363,11 +459,11 @@
     ]);
     this.ghost = el('div', { class: 'ghost', 'aria-hidden': 'true' });
     this.replies = el('div', { class: 'replies', hidden: true });
-    var form = el('form', {}, [el('div', { class: 'compose' }, [this.ghost, this.input]), this.sendBtn]);
+    var form = el('form', {}, [this.attachBtn, this.fileInput, el('div', { class: 'compose' }, [this.ghost, this.input]), this.sendBtn]);
     this.said = readSaid();
     this.names = [];
     this.panel = el('section', { class: 'panel', id: 'panel', role: 'dialog', 'aria-label': 'Studio assistant', hidden: true }, [
-      el('header', { title: 'Drag to move' }, [el('h2', { text: 'Assistant' }), el('div', { class: 'tools' }, [past, fresh, this.shrinkBtn, close])]), this.log, this.long, this.picks, this.replies, this.note, form, grip
+      el('header', { title: 'Drag to move' }, [el('h2', { text: 'Assistant' }), el('div', { class: 'tools' }, [past, fresh, this.shrinkBtn, close])]), this.log, this.long, this.picks, this.replies, this.filesBox, this.note, form, grip
     ]);
     root.appendChild(this.launch);
     root.appendChild(this.panel);
@@ -402,9 +498,53 @@
       if (e.key === 'Tab' && !e.shiftKey && self.tab()) e.preventDefault();
     });
     this.input.addEventListener('input', function () { self.hint(); });
+    this.attachBtn.addEventListener('click', function () { self.fileInput.click(); });
+    this.fileInput.addEventListener('change', function () {
+      var list = Array.prototype.slice.call(self.fileInput.files || []);
+      self.fileInput.value = '';
+      self.attach(list);
+    });
+    // A pasted screenshot attaches too (the text, if any, still pastes as usual).
+    this.input.addEventListener('paste', function (e) {
+      var items = (e.clipboardData && e.clipboardData.files) ? Array.prototype.slice.call(e.clipboardData.files) : [];
+      items = items.filter(function (f) { return isImage(f) || isPdf(f); });
+      if (!items.length) return;
+      if (!(e.clipboardData.getData('text/plain') || '').trim()) e.preventDefault();
+      self.attach(items);
+    });
     this.input.addEventListener('scroll', function () { self.ghost.scrollTop = self.input.scrollTop; });
     if (S) S.on('session', function () { self.paint(); });
     this.paint();
+  };
+
+  /** Adds files to the next message: up to MAX_FILES, each ready in the form the studio takes. */
+  Panel.prototype.attach = function (files) {
+    var self = this;
+    this.setNote('');
+    var room = MAX_FILES - this.attached.length - (this.preparing || 0);
+    if (files.length > room) {
+      this.setNote('Up to ' + MAX_FILES + ' files a message. Send these, then add the rest in the next one.');
+      files = files.slice(0, Math.max(0, room));
+    }
+    files.forEach(function (f) {
+      self.preparing = (self.preparing || 0) + 1;
+      self.paintFiles();
+      prepareFile(f).then(function (r) { self.attached.push(r); }, function (e) { self.setNote(e.message); })
+        .then(function () { self.preparing--; self.paintFiles(); });
+    });
+  };
+
+  Panel.prototype.paintFiles = function () {
+    var self = this, box = this.filesBox;
+    box.textContent = '';
+    this.attached.forEach(function (f, i) {
+      var x = el('button', { type: 'button', 'aria-label': 'Remove ' + f.name, title: 'Remove', text: '\u00d7' });
+      x.addEventListener('click', function () { self.attached.splice(i, 1); self.paintFiles(); });
+      box.appendChild(el('span', { class: 'chip', 'data-file': f.mediaType }, [el('span', { text: f.name + ' (' + f.kind + ')' }), x]));
+    });
+    if (this.preparing) box.appendChild(el('span', { class: 'chip', text: 'Getting ' + (this.preparing > 1 ? this.preparing + ' files' : 'a file') + ' ready\u2026' }));
+    box.hidden = !this.attached.length && !this.preparing;
+    this.attachBtn.disabled = this.attached.length + (this.preparing || 0) >= MAX_FILES;
   };
 
   /** Empties the panel (not the studio: every chat stays saved). */
@@ -665,8 +805,18 @@
   Panel.prototype.send = function (text) {
     var self = this;
     text = String(text || '').trim();
-    if (!text || this.busy) return;
+    var files = this.attached.slice();
+    if ((!text && !files.length) || this.busy) return;
+    if (this.preparing) { this.setNote('A file is still getting ready. Send again in a moment.'); return; }
     this.setNote('');
+    // A bare link: nothing here opens web pages, so ask for what the assistant can read.
+    if (!files.length && onlyLinks(text)) {
+      this.setNote((isZapp(text) ? 'I can\u2019t open Zapplication pages: their terms don\u2019t allow apps to read them. '
+        : 'I can\u2019t open web pages from here. ') +
+        'Take a screenshot of the page (or save it as a PDF) and add it with the paperclip, or copy the page\u2019s text and paste it here.');
+      return;
+    }
+    if (!text) text = 'Add the shows in ' + (files.length > 1 ? 'these' : 'this') + ' to my ledger.';
     if (!navigator.onLine) {
       this.setNote('The assistant needs a connection. Everything else in the app works offline as usual.');
       return;
@@ -681,7 +831,9 @@
     this.replyItems = [];
     if (text.length >= 8) { rememberSaid(text); this.said = readSaid(); }
     var gotReplies = false;
-    this.say('me', text);
+    this.say('me', files.length ? text + '\n[' + files.map(function (f) { return f.name; }).join(', ') + ']' : text);
+    this.attached = [];
+    this.paintFiles();
     var bubble = this.say('bot thinking', 'Thinking…');
     var started = false, acted = false, lastSearch = null;
     function write(t) {
@@ -720,6 +872,7 @@
       }
     }
     var body = { message: text, app: this.getAttribute('app') || 'studio', today: today(), page: document.title };
+    if (files.length) body.images = files.map(function (f) { return { mediaType: f.mediaType, data: f.data }; });
     try { var map = appMap(); if (map) body.appMap = map; } catch (_) {}
     body.commands = ['open']; // this app can show a place when asked (D-075)
     if (this.fresh) { body.fresh = true; this.fresh = false; }
@@ -756,6 +909,7 @@
       })
       .catch(function (err) {
         bubble.remove();
+        if (files.length && !self.attached.length) { self.attached = files; self.paintFiles(); }
         self.setNote(navigator.onLine ? err.message : 'The connection dropped. Nothing was saved by that message.');
       })
       .then(function () { self.busy = false; self.sendBtn.disabled = false; });
@@ -868,6 +1022,8 @@
   Panel.appMap = appMap;
   Panel.deadlines = deadlines;
   Panel.linkify = linkify;
+  Panel.onlyLinks = onlyLinks;
+  Panel.isZapp = isZapp;
   Panel.openPlace = openPlace;
   // A control asked for on another page is shown once that page has loaded.
   window.addEventListener('load', function () {

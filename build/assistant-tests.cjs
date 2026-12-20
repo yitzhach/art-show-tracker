@@ -456,6 +456,81 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
   });
   check('only http(s) links become links; the rest stays text', html === 'see &lt;b&gt;<a href="https://example.test/a?b=1" target="_blank" rel="noopener noreferrer">https://example.test/a?b=1</a>&lt;/b&gt;. Then javascript:alert(1)', html);
 
+  // ---- screenshots, photos and PDFs (Art-Talk-Back D-186) --------------------------
+  console.log('\n-- files: the paperclip, a pasted picture, PDFs, and bare links');
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.click('studio-assistant >> .launch');
+  const fileInput = 'studio-assistant >> input[type=file]';
+  // A 3x2 PNG with transparency: redrawn as a JPEG on white.
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFklEQVR4nGP8z8DwnwEJMDEgAUwOAKoFAgTJ1C3YAAAAAElFTkSuQmCC', 'base64');
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  const chips = () => shadow(() => [...document.querySelector('studio-assistant').shadowRoot.querySelectorAll('.files .chip')].map(c => c.textContent));
+  const noteText = () => shadow(() => document.querySelector('studio-assistant').shadowRoot.querySelector('.note').textContent);
+  check('the panel has a paperclip for files', await shadow(() => !!document.querySelector('studio-assistant').shadowRoot.querySelector('button.attach[aria-label="Add a screenshot, photo or PDF"]')));
+  await page.setInputFiles(fileInput, [
+    { name: 'my-applications.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'prospectus.pdf', mimeType: 'application/pdf', buffer: PDF }]);
+  let ch = [];
+  for (let i = 0; i < 50 && ch.length < 2; i++) { await page.waitForTimeout(100); ch = (await chips()).filter(t => !/ready/.test(t)); }
+  check('both files show as chips before sending', ch.length === 2 && /my-applications\.png \(picture\)/.test(ch.join('|')) && /prospectus\.pdf \(PDF\)/.test(ch.join('|')), JSON.stringify(ch));
+  lastBody = null;
+  await page.press(box, 'Enter');
+  await waitIn('.log', /OK\.$/);
+  const imgs = (lastBody && lastBody.images) || [];
+  check('files alone send with a plain ask', !!lastBody && lastBody.message === 'Add the shows in these to my ledger.', lastBody && lastBody.message);
+  check('the picture goes as a JPEG, the PDF as it is', imgs.length === 2 &&
+        imgs.some(i => i.mediaType === 'image/jpeg' && Buffer.from(i.data, 'base64').slice(0, 2).toString('hex') === 'ffd8') &&
+        imgs.some(i => i.mediaType === 'application/pdf' && Buffer.from(i.data, 'base64').equals(PDF)),
+        JSON.stringify(imgs.map(i => i.mediaType)));
+  check('the chips clear once sent', (await chips()).length === 0);
+  check('the artist\'s bubble names the files', /\[my-applications\.png, prospectus\.pdf\]/.test(await panelText()));
+  // More than three: the first three stay, and it says so.
+  await page.setInputFiles(fileInput, [1, 2, 3, 4].map(n => ({ name: 'shot' + n + '.png', mimeType: 'image/png', buffer: PNG })));
+  ch = [];
+  for (let i = 0; i < 50 && ch.length < 3; i++) { await page.waitForTimeout(100); ch = (await chips()).filter(t => !/ready/.test(t)); }
+  check('three files at most, and it says so', ch.length === 3 && /Up to 3 files/.test(await noteText()), JSON.stringify(ch));
+  check('the paperclip is off when three are attached', await shadow(() => document.querySelector('studio-assistant').shadowRoot.querySelector('button.attach').disabled));
+  await shadow(() => document.querySelector('studio-assistant').shadowRoot.querySelector('.files .chip button').click());
+  check('a chip\'s × removes that file', (await chips()).length === 2);
+  await page.fill(box, 'these are my accepted shows');
+  lastBody = null;
+  await page.press(box, 'Enter');
+  await waitIn('.log', /OK\.$/);
+  check('typed words go with the files', !!lastBody && lastBody.message === 'these are my accepted shows' && (lastBody.images || []).length === 2);
+  // Not a picture or PDF: refused here, nothing attached.
+  await page.setInputFiles(fileInput, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') }]);
+  await page.waitForTimeout(200);
+  check('a file that is not a picture or PDF is refused plainly', (await chips()).length === 0 && /isn.t a picture or a PDF/.test(await noteText()), await noteText());
+  // A pasted screenshot attaches.
+  await shadow(() => {
+    const r = document.querySelector('studio-assistant').shadowRoot, t = r.querySelector('textarea');
+    const dt = new DataTransfer();
+    const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFklEQVR4nGP8z8DwnwEJMDEgAUwOAKoFAgTJ1C3YAAAAAElFTkSuQmCC'), c => c.charCodeAt(0));
+    dt.items.add(new File([bytes], 'Screenshot.png', { type: 'image/png' }));
+    t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  ch = [];
+  for (let i = 0; i < 50 && !ch.length; i++) { await page.waitForTimeout(100); ch = (await chips()).filter(t => !/ready/.test(t)); }
+  check('a pasted screenshot attaches', /Screenshot\.png \(picture\)/.test(ch.join('|')), JSON.stringify(ch));
+  await shadow(() => document.querySelector('studio-assistant').shadowRoot.querySelector('.files .chip button').click());
+  // A bare link is not sent: nothing opens web pages.
+  for (const [link, re, name] of [
+    ['https://www.zapplication.org/event-info.php?ID=14704', /Zapplication pages: their terms/, 'a Zapplication link'],
+    ['https://www.example-art-fair.test/apply  https://www.zapplication.org/event-info.php?ID=1', /Zapplication pages/, 'several links with a Zapplication one'],
+    ['https://www.example-art-fair.test/apply', /can.t open web pages from here/, 'another site\'s link']]) {
+    const before = calls.length;
+    await page.fill(box, link);
+    await page.press(box, 'Enter');
+    await page.waitForTimeout(150);
+    check(name + ' alone is not sent, and asks for a screenshot or the text', calls.length === before && re.test(await noteText()) && /screenshot/.test(await noteText()), await noteText());
+  }
+  check('the link stays in the box to fix', /^https:/.test(await page.inputValue(box)));
+  await page.fill(box, 'what is the deadline at https://www.zapplication.org/event-info.php?ID=14704');
+  const beforeQ = calls.length;
+  await page.press(box, 'Enter');
+  await waitIn('.log', /OK\.$/);
+  check('a question with a link in it still goes', calls.length === beforeQ + 1);
+
   // ---- the past loads late -------------------------------------------------------
   console.log('\n-- a message sent before the past has loaded');
   // The panel fetches the conversation so far in the background when it opens.

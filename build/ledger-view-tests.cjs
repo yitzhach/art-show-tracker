@@ -76,6 +76,10 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   if (popup) await popup.close();
 
   // ---- no report yet -> lens shows dashes --------------------------------
+  // Count every show, not only those still open: the open count drops as
+  // deadlines pass (it fell from 101 to 100 on 2026-12-19), so it can't be the yardstick.
+  await p.uncheck('#fOpen');
+  await p.waitForTimeout(300);
   await p.selectOption('#pfLens', 'mine');
   await p.waitForTimeout(500);
   const dashes = await p.$$eval('.crow:not(.is-custom) .fitchip', e => e.filter(x => x.textContent.trim() === '—').length);
