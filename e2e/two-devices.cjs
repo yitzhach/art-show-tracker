@@ -95,6 +95,8 @@ async function codeFor(email, after) {
 const IGNORE = /fonts\.googleapis|fonts\.gstatic|open-meteo|tile\.openstreetmap|cdnjs|Failed to load resource|ERR_INTERNET_DISCONNECTED/;
 async function device(browser, name) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // Each device has already been through the first-visit welcome (plan C1).
+  await ctx.addInitScript(() => { try { localStorage.setItem('artShowTracker.welcomed', 'e2e'); } catch (_) {} });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(name + ' pageerror: ' + e.message));
