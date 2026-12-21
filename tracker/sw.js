@@ -24,13 +24,13 @@ var SLOW_MS = 5000;
    is missing here, so a new page or script cannot be forgotten. */
 var SHELL = [
   './', 'index.html', 'browse.html', 'calendar.html', 'contacts.html', 'embed.html',
-  'expenses.html', 'jury.html', 'map.html', 'privacy.html', 'terms.html',
+  'expenses.html', 'jury.html', 'map.html', 'privacy.html', 'terms.html', 'send.html',
   'app.css', 'calendar.css', 'intel.css',
   'backup.js', 'calendar.js', 'catalogue.js', 'contacts.js', 'core.js', 'expenses.js', 'fit.js',
   'import-ui.js', 'import.js', 'intel-ui.js', 'intel.js', 'jury.js', 'map.js',
   'members.js', 'nav.js', 'pipeline.js', 'plan.js', 'pwa.js', 'ranker.js', 'route.js',
   'sales.js', 'salestax.js', 'share-ui.js', 'share.js', 'store-supabase.js', 'studio-sdk.js',
-  'studio-assistant.js', 'studio-store.js', 'studio-ui.js',
+  'send-button.js', 'studio-assistant.js', 'studio-store.js', 'studio-ui.js',
   'version.js', 'weather.js', 'welcome.js',
   'catalogue.json', 'fit-data.json', 'version.json',
   'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png',

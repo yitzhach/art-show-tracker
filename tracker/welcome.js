@@ -32,7 +32,7 @@ var ASTWelcome = (function () {
     var q = String(ctx.search || '');
     // A share to the app, a demo or a link to Account & sync each came here for something else.
     if (/[?&](share_title|share_text|share_url|demo)=/.test(q)) return false;
-    if (/^#account/.test(String(ctx.hash || ''))) return false;
+    if (/^#(account|send=)/.test(String(ctx.hash || ''))) return false;
     var st = ctx.storage;
     try {
       if (!st) return false;
