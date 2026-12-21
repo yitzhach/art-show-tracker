@@ -831,8 +831,13 @@ window.AST = (function () {
     function load() {
       var db = read();
       if (db) return db;
-      // A brand-new device starts empty. Nothing is invented for it.
-      return write({ schemaVersion: SCHEMA_VERSION, shows: [], events: [], applications: [], rankers: [], expenses: [], reviews: [], sales: [], contacts: [], debriefs: [], pristineSeed: false });
+      // A brand-new device starts empty. Nothing is invented for it. A demo tab
+      // (plan C5) is the one exception: it starts with the invented sample
+      // season, in the tab's own storage (the page head swaps it in).
+      var shows = window.AST_DEMO ? SAMPLE.map(function (rec) {
+        return makeShow(Object.assign({}, rec, { updatedAt: new Date().toISOString() }));
+      }) : [];
+      return write({ schemaVersion: SCHEMA_VERSION, shows: shows, events: [], applications: [], rankers: [], expenses: [], reviews: [], sales: [], contacts: [], debriefs: [], pristineSeed: false });
     }
     /** Any real write means this device's data is no longer the untouched seed. */
     function touch(db) { db.pristineSeed = false; return db; }

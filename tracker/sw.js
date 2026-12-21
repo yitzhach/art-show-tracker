@@ -31,7 +31,7 @@ var SHELL = [
   'members.js', 'nav.js', 'pipeline.js', 'plan.js', 'pwa.js', 'ranker.js', 'route.js',
   'sales.js', 'salestax.js', 'share-ui.js', 'share.js', 'store-supabase.js', 'studio-sdk.js',
   'studio-assistant.js', 'studio-store.js', 'studio-ui.js',
-  'version.js', 'weather.js',
+  'version.js', 'weather.js', 'welcome.js',
   'catalogue.json', 'fit-data.json', 'version.json',
   'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png',
   'icon-maskable-512.png', 'apple-touch-icon.png'
