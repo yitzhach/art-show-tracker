@@ -561,9 +561,17 @@ window.ASTImportUI = (function () {
     open();
     $('#impPasteText').value = [title && body.indexOf(title) === -1 ? title : '', body].filter(Boolean).join('\n');
     $('#impPasteLink').value = link;
+    if (shared.via === 'button' && body.length >= 80) {
+      // Sent by the Send to tracker button: read it at once. Nothing is saved before Import.
+      readPaste();
+      return;
+    }
     note('#impParseNote', body.length < 80
-      ? 'Your browser sent the page\'s title and link, not its text. To read the dates and fees, open the page, ' +
-        'select the part that gives them, copy it, and paste it into the box above.'
+      ? (shared.via === 'button'
+        ? 'The button found almost no text on that page. If the page shows the show\'s dates and fees, select ' +
+          'that part, then tap the button again, or copy it and paste it into the box above.'
+        : 'Your browser sent the page\'s title and link, not its text. To read the dates and fees, open the page, ' +
+          'select the part that gives them, copy it, and paste it into the box above.')
       : 'Shared from another app. Check the text above, then choose "Read the text".');
     $('#impNext').focus();
   }

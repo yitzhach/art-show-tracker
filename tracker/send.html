@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Demo mode (plan C5): ?demo=1 runs this tab on its own storage, seeded with
+   the invented sample season, so a demo never reads or writes the device's
+   real season, hearts, settings or account. It lasts for the tab (until
+   ?demo=0 or the tab closes). Inline and first, before anything reads storage. */
+(function () {
+  try {
+    var q = /[?&]demo=([01])/.exec(location.search), ss = window.sessionStorage, P = 'astDemo:';
+    if (q && q[1] === '0') {
+      for (var i = ss.length - 1; i >= 0; i--) { var k = ss.key(i); if (k && k.indexOf(P) === 0) ss.removeItem(k); }
+      ss.removeItem('astDemo');
+    } else if (q) ss.setItem('astDemo', '1');
+    if (ss.getItem('astDemo') !== '1') return;
+    var keys = function () { var a = []; for (var j = 0; j < ss.length; j++) { var k = ss.key(j); if (k && k.indexOf(P) === 0) a.push(k.slice(P.length)); } return a; };
+    var shim = {
+      getItem: function (k) { return ss.getItem(P + k); },
+      setItem: function (k, v) { ss.setItem(P + k, String(v)); },
+      removeItem: function (k) { ss.removeItem(P + k); },
+      clear: function () { keys().forEach(function (k) { ss.removeItem(P + k); }); },
+      key: function (n) { return keys()[n] || null; },
+      get length() { return keys().length; }
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return shim; } });
+    window.AST_DEMO = true;
+    document.documentElement.classList.add('demo');
+  } catch (_) {}
+})();
+</script>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('artShowTracker.theme');
+    if (t !== 'dark' && t !== 'light') {
+      t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+    /* Unfinished features (mock jury, Pro previews, the member network, calendar
+       connections) stay hidden unless this device asked for them with ?labs=1
+       (plan P-9, C6); ?labs=0 hides them again. */
+    var lq = /[?&]labs=([01])/.exec(location.search);
+    if (lq) localStorage.setItem('artShowTracker.labs', lq[1]);
+    if (localStorage.getItem('artShowTracker.labs') === '1') document.documentElement.classList.add('labs');
+  } catch (_) {
+    /* Private mode or blocked storage. Falling through leaves the CSS
+       defaults in charge, which is exactly what happened before. */
+  }
+})();
+</script>
+<title>Send to tracker — Show Ledger</title>
+<meta name="description" content="Add a Send to tracker button to Safari or any browser. On a show's page, Zapplication included, tap it and the show opens in Show Ledger for you to check.">
+<meta property="og:title" content="Send to tracker — Show Ledger">
+<meta property="og:description" content="Add a Send to tracker button to Safari or any browser. On a show's page, Zapplication included, tap it and the show opens in Show Ledger for you to check.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://art-show-tracker.bobdylan2000.workers.dev/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="app.css?v=764b9523">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5d4f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<style>
+.send-btn { display:inline-block; padding:10px 18px; border-radius:999px; background:var(--accent,#2f5d4f); color:#fff; text-decoration:none; font-weight:600; cursor:grab; }
+.send-code { width:100%; min-height:88px; font:13px/1.4 ui-monospace, Menlo, monospace; margin-top:8px; }
+.send-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
+.doc-page ol { padding-left:22px; }
+.doc-page ol li { margin:6px 0; }
+</style>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <h1>Send to tracker</h1>
+    <span class="sub">A bookmark button that sends a show's page here</span>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-quiet" href="index.html">&larr; Back to ledger</a>
+    <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
+           stroke-linecap="round" id="iconSun">
+        <circle cx="10" cy="10" r="3.6"/>
+        <path d="M10 1.6v2.2M10 16.2v2.2M2.6 10H4.8M15.2 10h2.2M4.8 4.8l1.6 1.6M13.6 13.6l1.6 1.6M15.2 4.8l-1.6 1.6M6.4 13.6l-1.6 1.6"/>
+      </svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
+           stroke-linecap="round" stroke-linejoin="round" id="iconMoon" hidden>
+        <path d="M16.5 11.8A6.9 6.9 0 0 1 8.2 3.5a6.9 6.9 0 1 0 8.3 8.3z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="doc-page">
+<p>On a show's page in your browser (Zapplication, the show's own site, an email you opened in the browser), tap this button and the show opens here in <strong>Add shows</strong>. You check every value before anything is saved.</p>
+
+<h2>Your button</h2>
+<div class="send-row">
+  <a class="send-btn" id="sendLink" href="#">Send to tracker</a>
+  <button class="btn" id="sendCopy" type="button">Copy the button's code</button>
+</div>
+<p class="hint" id="sendCopied" role="status"></p>
+<label class="label" for="sendCode">The button's code</label>
+<textarea class="control send-code" id="sendCode" readonly spellcheck="false"></textarea>
+
+<h2>On iPhone (Safari)</h2>
+<ol>
+  <li>Tap <strong>Copy the button's code</strong> above.</li>
+  <li>Tap the Share button, then <strong>Add Bookmark</strong>, then <strong>Save</strong>. This saves this page for now.</li>
+  <li>Tap the Bookmarks button (the open book), then <strong>Edit</strong>, and tap the bookmark you just saved.</li>
+  <li>Change its name to <strong>Send to tracker</strong>. Clear the address below the name, paste the code there, and tap <strong>Done</strong>.</li>
+</ol>
+<p>To use it, open the show's page in Safari, tap the Bookmarks button and tap <strong>Send to tracker</strong>. You can also type "Send to tracker" in the address bar and tap the bookmark.</p>
+
+<h2>On a computer</h2>
+<p>Show your bookmarks bar, then drag the <strong>Send to tracker</strong> button above onto it. On a show's page, click it. This works in Chrome, Safari, Edge and Firefox.</p>
+
+<h2>What it does</h2>
+<ul>
+  <li>It takes the text you can see on the page, or only the part you selected, with the page's title and address.</li>
+  <li>It opens Show Ledger in a new tab and reads that text. A page with several shows, like your applications list on Zapplication, gives one row for each show.</li>
+  <li>It runs only when you tap it, in your own browser. It never signs in anywhere or opens pages by itself, and this site's server never sees the page or its text.</li>
+  <li>If the page is long and the show is only part of it, select that part first, then tap the button.</li>
+</ul>
+
+<h2>If you use Show Ledger from your home screen</h2>
+<p>An iPhone keeps the home-screen app's saved data apart from Safari's, so a show added in the Safari tab stays in Safari. Signed in to a studio account, your shows reach both. Not signed in? The button also copies the page's text: open Show Ledger from your home screen, open <strong>Add shows</strong>, paste it into the box and choose <strong>Read the text</strong>.</p>
+
+<p class="exp-foot" id="buildStamp"></p>
+</main>
+
+<script src="core.js?v=764b9523"></script>
+<script src="pwa.js?v=764b9523"></script>
+<script src="studio-sdk.js?v=764b9523"></script>
+<script src="studio-store.js?v=764b9523"></script>
+<script src="studio-ui.js?v=764b9523"></script>
+<script src="nav.js?v=764b9523"></script>
+<script src="version.js?v=764b9523"></script>
+<script src="send-button.js?v=764b9523"></script>
+<script>
+(function () {
+  var code = window.ASTSendButton.source(location.origin);
+  var a = document.getElementById('sendLink'), box = document.getElementById('sendCode');
+  a.setAttribute('href', code);
+  box.value = code;
+  /* A tap on this page would only send this page: say how to use it instead. */
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    document.getElementById('sendCopied').textContent = 'Drag this button to your bookmarks bar, or follow the iPhone steps below. Tapping it here would only send this page.';
+  });
+  document.getElementById('sendCopy').addEventListener('click', function () {
+    var say = function (t) { document.getElementById('sendCopied').textContent = t; };
+    var fallback = function () {
+      box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+      say(ok ? 'Copied. Now add the bookmark (step 2).' : 'Select all the code in the box below and copy it.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { say('Copied. Now add the bookmark (step 2).'); }, fallback);
+    } else fallback();
+  });
+})();
+</script>
+<script>
+var T = window.AST.Theme;
+function icons(t) { document.getElementById('iconSun').hidden = t === 'dark'; document.getElementById('iconMoon').hidden = t !== 'dark'; }
+T.onChange(icons);
+T.init();
+document.getElementById('btnTheme').addEventListener('click', function () { window.AST.Theme.toggle(); });
+window.ASTVersion.mount(document.getElementById('buildStamp'));
+window.ASTNav.auto();
+</script>
+</body>
+</html>
