@@ -11,6 +11,34 @@
      on purpose: an external file is a round trip, and a round trip is the
      flash. -->
 <script>
+/* Demo mode (plan C5): ?demo=1 runs this tab on its own storage, seeded with
+   the invented sample season, so a demo never reads or writes the device's
+   real season, hearts, settings or account. It lasts for the tab (until
+   ?demo=0 or the tab closes). Inline and first, before anything reads storage. */
+(function () {
+  try {
+    var q = /[?&]demo=([01])/.exec(location.search), ss = window.sessionStorage, P = 'astDemo:';
+    if (q && q[1] === '0') {
+      for (var i = ss.length - 1; i >= 0; i--) { var k = ss.key(i); if (k && k.indexOf(P) === 0) ss.removeItem(k); }
+      ss.removeItem('astDemo');
+    } else if (q) ss.setItem('astDemo', '1');
+    if (ss.getItem('astDemo') !== '1') return;
+    var keys = function () { var a = []; for (var j = 0; j < ss.length; j++) { var k = ss.key(j); if (k && k.indexOf(P) === 0) a.push(k.slice(P.length)); } return a; };
+    var shim = {
+      getItem: function (k) { return ss.getItem(P + k); },
+      setItem: function (k, v) { ss.setItem(P + k, String(v)); },
+      removeItem: function (k) { ss.removeItem(P + k); },
+      clear: function () { keys().forEach(function (k) { ss.removeItem(P + k); }); },
+      key: function (n) { return keys()[n] || null; },
+      get length() { return keys().length; }
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return shim; } });
+    window.AST_DEMO = true;
+    document.documentElement.classList.add('demo');
+  } catch (_) {}
+})();
+</script>
+<script>
 (function () {
   try {
     var t = localStorage.getItem('artShowTracker.theme');
@@ -19,6 +47,12 @@
         ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', t);
+    /* Unfinished features (mock jury, Pro previews, the member network, calendar
+       connections) stay hidden unless this device asked for them with ?labs=1
+       (plan P-9, C6); ?labs=0 hides them again. */
+    var lq = /[?&]labs=([01])/.exec(location.search);
+    if (lq) localStorage.setItem('artShowTracker.labs', lq[1]);
+    if (localStorage.getItem('artShowTracker.labs') === '1') document.documentElement.classList.add('labs');
   } catch (_) {
     /* Private mode or blocked storage. Falling through leaves the CSS
        defaults in charge, which is exactly what happened before. */
@@ -26,11 +60,16 @@
 })();
 </script>
 <title>Money — Show Ledger</title>
+<meta name="description" content="Track an art show's booth fee, travel, lodging and sales, and see whether the show paid for itself.">
+<meta property="og:title" content="Money — Show Ledger">
+<meta property="og:description" content="Track an art show's booth fee, travel, lodging and sales, and see whether the show paid for itself.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://art-show-tracker.bobdylan2000.workers.dev/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=177f3661">
-<link rel="stylesheet" href="intel.css?v=177f3661">
+<link rel="stylesheet" href="app.css?v=40df7ba8">
+<link rel="stylesheet" href="intel.css?v=40df7ba8">
 <!-- Installable app (PWA): manifest, icons, and pwa.js registers sw.js. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
@@ -153,7 +192,7 @@
       <div id="expResult"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel labs-only">
       <div class="panel-head"><h2>Coming later</h2></div>
       <p class="hint">Planned features. None of these work yet.</p>
       <div id="expPro"></div>
@@ -382,18 +421,18 @@
 
 <p class="exp-foot" id="buildStamp"></p>
 
-<script src="core.js?v=177f3661"></script>
-<script src="pwa.js?v=177f3661"></script>
-<script src="studio-sdk.js?v=177f3661"></script>
-<script src="studio-store.js?v=177f3661"></script>
-<script src="studio-ui.js?v=177f3661"></script>
-<script src="studio-assistant.js?v=177f3661"></script>
-<script src="nav.js?v=177f3661"></script>
-<script src="version.js?v=177f3661"></script>
-<script src="expenses.js?v=177f3661"></script>
-<script src="sales.js?v=177f3661"></script>
-<script src="plan.js?v=177f3661"></script>
-<script src="store-supabase.js?v=177f3661"></script>
+<script src="core.js?v=40df7ba8"></script>
+<script src="pwa.js?v=40df7ba8"></script>
+<script src="studio-sdk.js?v=40df7ba8"></script>
+<script src="studio-store.js?v=40df7ba8"></script>
+<script src="studio-ui.js?v=40df7ba8"></script>
+<script src="studio-assistant.js?v=40df7ba8"></script>
+<script src="nav.js?v=40df7ba8"></script>
+<script src="version.js?v=40df7ba8"></script>
+<script src="expenses.js?v=40df7ba8"></script>
+<script src="sales.js?v=40df7ba8"></script>
+<script src="plan.js?v=40df7ba8"></script>
+<script src="store-supabase.js?v=40df7ba8"></script>
 <script type="module">
 'use strict';
 /* ==========================================================================

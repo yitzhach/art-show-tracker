@@ -12,9 +12,14 @@
    up to three screenshots, photos or PDFs of show information. Pictures are
    redrawn here as JPEG no larger than the studio takes (an iPhone's HEIC too,
    where the browser can open it); a PDF goes as it is. The assistant reads
-   them and proposes each show as a confirm card. A message that is only a
-   link is not sent: nothing opens web pages (Zapplication's terms forbid it),
-   so the panel asks for a screenshot, PDF or the page's text instead.
+   them and proposes each show as a confirm card.
+
+   Links (Art-Talk-Back D-187): a link the artist sends is opened by the
+   assistant, once, and read like a screenshot; the panel shows a line for
+   each page it read, or why it couldn't. A message that is only a link to
+   Zapplication, CaFÉ, Juried Art Services, Eventeny or FestivalNet is not
+   sent: their terms forbid automated access, so the panel asks for a
+   screenshot, PDF or the page's text.
 
    Honesty rules, as everywhere in this app:
      - It says "Saved" only after the studio answered.
@@ -172,13 +177,28 @@
     }
     return Promise.reject(new Error((file.name || 'That file') + ' isn\u2019t a picture or a PDF. The assistant reads screenshots, photos and PDFs.'));
   }
-  /** True when the message is nothing but links (the panel never opens a page). */
+  /** True when the message is nothing but links. */
   var ONLY_LINK = /^(https?:\/\/|www\.)\S+$/i;
   function onlyLinks(text) {
     var words = String(text || '').trim().split(/\s+/);
     return !!words[0] && words.every(function (w) { return ONLY_LINK.test(w); });
   }
   function isZapp(text) { return /(^|[\/.\s])zapplication\.org([\/?#:\s]|$)/i.test(String(text || '')); }
+  /**
+   * Application and listing sites whose terms forbid automated access
+   * (docs/audit-2026-11.md): the assistant never opens them (D-186, D-187).
+   */
+  var BLOCKED_SITES = [['zapplication.org', 'Zapplication'], ['callforentry.org', 'CaF\u00c9'],
+    ['juriedartservices.com', 'Juried Art Services'], ['eventeny.com', 'Eventeny'], ['festivalnet.com', 'FestivalNet']];
+  function blockedSite(text) {
+    var t = String(text || '');
+    for (var i = 0; i < BLOCKED_SITES.length; i++) {
+      var host = BLOCKED_SITES[i][0].replace(/\./g, '\\.');
+      if (new RegExp('(^|[\\/.\\s])' + host + '([\\/?#:\\s]|$)', 'i').test(t)) return BLOCKED_SITES[i][1];
+    }
+    return '';
+  }
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return String(u || ''); } }
   var PAPERCLIP = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
 
   var CSS = [
@@ -210,6 +230,9 @@
     '.me{align-self:flex-end;background:color-mix(in srgb,var(--accent,#2f5d4f) 16%,var(--surface,#fff));color:var(--ink,#171717)}',
     '.bot{align-self:flex-start;background:var(--bg,#f5f5f5)}',
     '.bot.thinking{color:var(--muted,#737373)}',
+    /* A page the assistant opened (D-187): a quiet line above its reply. */
+    '.web{align-self:flex-start;margin:0;max-width:90%;font-size:13px;color:var(--muted,#737373);overflow-wrap:anywhere}',
+    '.web a{color:inherit}',
     '.card{border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:10px 12px;background:var(--surface,#fff)}',
     '.card h3{margin:0 0 4px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#737373)}',
     '.card .sum{margin:0 0 6px;font-weight:600}',
@@ -438,7 +461,7 @@
     this.launch.insertAdjacentHTML('beforeend', ICON);
     this.log = el('div', { class: 'log', role: 'log', 'aria-live': 'polite' });
     this.picks = el('div', { class: 'picks', hidden: true });
-    this.input = el('textarea', { rows: '2', 'aria-label': 'Message to the assistant', placeholder: 'e.g. sold two heron prints for $90 each, cash' });
+    this.input = el('textarea', { rows: '2', 'aria-label': 'Message to the assistant', placeholder: 'e.g. sold two heron prints, $90 each, cash \u2014 or paste a show\u2019s link' });
     this.sendBtn = el('button', { class: 'btn primary', type: 'submit', text: 'Send' });
     this.attached = [];
     this.fileInput = el('input', { type: 'file', multiple: '', hidden: true, 'aria-hidden': 'true', tabindex: '-1',
@@ -766,6 +789,24 @@
     return p;
   };
 
+  /**
+   * A page the assistant opened (D-187), as a line above its reply: its title
+   * and site as a link, or the site and why it couldn't be read. Text only.
+   */
+  Panel.prototype.read = function (e, before) {
+    var line = el('p', { class: 'web' });
+    var site = hostOf(e.url);
+    if (e.ok) {
+      line.appendChild(document.createTextNode('Read: '));
+      var a = el('a', { href: /^https?:\/\//i.test(e.url) ? e.url : '#', target: '_blank', rel: 'noopener noreferrer', text: (e.title ? e.title + ' \u2014 ' : '') + site });
+      line.appendChild(a);
+    } else {
+      line.textContent = 'Couldn\u2019t read ' + site + (e.why ? ': ' + e.why : '.');
+    }
+    if (before && before.parentNode === this.log) this.log.insertBefore(line, before); else this.log.appendChild(line);
+    this.log.scrollTop = this.log.scrollHeight;
+  };
+
   Panel.prototype.setNote = function (text) { this.note.textContent = text || ''; this.note.hidden = !text; };
 
   /** The conversation so far (any device) and the cards still waiting. */
@@ -809,10 +850,10 @@
     if ((!text && !files.length) || this.busy) return;
     if (this.preparing) { this.setNote('A file is still getting ready. Send again in a moment.'); return; }
     this.setNote('');
-    // A bare link: nothing here opens web pages, so ask for what the assistant can read.
-    if (!files.length && onlyLinks(text)) {
-      this.setNote((isZapp(text) ? 'I can\u2019t open Zapplication pages: their terms don\u2019t allow apps to read them. '
-        : 'I can\u2019t open web pages from here. ') +
+    // A bare link to a site whose terms forbid automated access: ask for what the assistant can read.
+    var blocked = !files.length && onlyLinks(text) ? blockedSite(text) : '';
+    if (blocked) {
+      this.setNote('I can\u2019t open ' + blocked + ' pages: their terms don\u2019t allow apps to read them. ' +
         'Take a screenshot of the page (or save it as a PDF) and add it with the paperclip, or copy the page\u2019s text and paste it here.');
       return;
     }
@@ -844,6 +885,7 @@
     function handle(e) {
       if (e.type === 'text') write(e.text);
       else if (e.type === 'search') lastSearch = e.items;
+      else if (e.type === 'web') self.read(e, bubble);
       else if (e.type === 'card') { acted = true; self.card(e.proposal); }
       else if (e.type === 'replies') { gotReplies = true; self.offerReplies(e.items || []); }
       else if (e.type === 'done') { acted = true; self.done(e); }
@@ -1024,6 +1066,7 @@
   Panel.linkify = linkify;
   Panel.onlyLinks = onlyLinks;
   Panel.isZapp = isZapp;
+  Panel.blockedSite = blockedSite;
   Panel.openPlace = openPlace;
   // A control asked for on another page is shown once that page has loaded.
   window.addEventListener('load', function () {

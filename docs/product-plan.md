@@ -19,7 +19,7 @@ at a checkpoint or at something on "Still Isaac's".
 |---|---|---|
 | A | Safe for anyone, no account needed | **done 2026-11-23** — A1 to A5 shipped, A6 mostly (two small items in "Pick up here"). Checkpoint 1 done 2026-11-14 |
 | B | Add a show from anywhere | **done 2026-11-23** — B1 to B4 shipped, B5 designed (`docs/offer-back-design.md`) |
-| C | Demo-ready | **in progress** — C2 started (one catalogue count) |
+| C | Demo-ready | **in progress** — C1, C5, C6, C7 built 2026-12-21 (branch `claude/youthful-planck-kshcg3`, waiting on Isaac's merge); C2 started; C3, C4 open |
 | D | Accounts, backup and sync | not started — opens with checkpoint 3 |
 | E | Sharing and the common catalogue | not started |
 | F | Paid tier | not started |
@@ -30,32 +30,38 @@ same pull request as the work.
 
 ---
 
-## Pick up here (written 2026-11-23, second session)
+## Pick up here (written 2026-12-21)
 
-**Phases A and B are done; Phase C has started.** A new browser starts
-empty (A2). Any show's page, prospectus, post or email can be pasted in, or
-shared from an Android phone, and is read into the review with each value's
-confidence (B1–B3). Facts show when they were captured (B4). Offering facts
-back is designed, not built (B5, `docs/offer-back-design.md`). The catalogue
-now states one count, one way (first piece of C2).
+**Phase C, four of seven built, on branch `claude/youthful-planck-kshcg3`
+(art-show-tracker and Art-Talk-Back), not yet merged: Isaac reviews first.**
 
-What the owner's backup (2026-11-14) showed, worth knowing before touching
-his data: he is signed in to the studio (shows and sales come from the
-account); 16 shows, 1 test sale; no expenses, applications, events, contacts
-or debriefs yet; his share settings hold his name.
-`build/first-run-tests.cjs` holds a fixture shaped like that season
-(invented names) and checks it comes through every page byte-for-byte.
+- **C1** the welcome (`tracker/welcome.js`): a browser with no shows, no
+  studio sign-in and no saved answers opens on two sentences and two
+  questions, then the catalogue. `build/welcome-tests.cjs`.
+- **C5** `?demo=1` (inline script first in each page's head; seeding in
+  `core.js`; banner in `nav.js`): the invented season in the tab's own
+  storage, sign-in refused, real season untouched. `build/demo-tests.cjs`,
+  `docs/demo-script.md`.
+- **C6** unfinished things hidden unless `?labs=1` (`.labs-only`).
+  `build/labs-tests.cjs`.
+- **C7** `privacy.html`, `terms.html` (both say Draft until Isaac reads
+  them; the privacy page still needs a contact address), descriptions and
+  link-preview tags on every page, `docs/what-this-is.md`.
+  `build/public-tests.cjs`.
+- Also on that branch: **the assistant reads links** the artist gives it
+  (Art-Talk-Back D-187), with "Read: …" shown above the reply.
 
-**Next: C1 (the first five minutes), then the rest of C2.** C1: a new
-browser lands on a welcome (two sentences, two questions: what you make,
-what it sells for) and drops into the ranked list; a returning browser goes
-straight to the ledger. Rest of C2: the catalogue's filters collapse on a
-phone so the first show is on the first screen; the ledger header keeps the
-menu and "Add show", the rest moves into the menu. Then C3 … C7 in order.
-Gate C ends at **checkpoint 2** (Isaac runs the demo on his own phone and
-decides the name and domain). The paste reader's contract is
-`build/fixtures/paste/` (`build/paste-tests.cjs`). Phase W stays parked
-until the owner answers W-1 … W-6.
+**Next:** the rest of C2 (catalogue filters collapse on a phone; ledger
+header down to the menu and "Add show"), then C3 (coverage line, "tell us
+about a missing show" from an empty search), then C4 (needs Isaac: the
+address organisers' corrections go to). Then Gate C on a phone →
+**checkpoint 2**. The paste reader's contract is `build/fixtures/paste/`.
+Phase W stays parked until the owner answers W-1 … W-6.
+
+Earlier context (2026-11-23): what the owner's backup showed: he is signed
+in to the studio (shows and sales come from the account); 16 shows, 1 test
+sale; his share settings hold his name. `build/first-run-tests.cjs` holds a
+fixture shaped like that season and checks it comes through every page.
 
 Small things still open from Phase A, none blocking:
 
@@ -366,6 +372,8 @@ see whether the show paid. Site QA clean at phone, desktop and dark.
 
 Done so far:
 
+- C1, C5, C6, C7 built 2026-12-21 on branch `claude/youthful-planck-kshcg3`
+  (see "Pick up here"); move this line to "shipped" with the merge date.
 - C2, part: the catalogue states one count, one way. The header's separate
   "237 shows" is gone (it also cost header room on a phone); the line above
   the list reads "Showing 135 of 240 shows (237 in the catalogue, 3 added by

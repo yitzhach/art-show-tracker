@@ -27,7 +27,7 @@ var ASTNav = (function () {
     { file:'calendar.html', label:'Calendar',   note:'The season, clashes and your own events' },
     { file:'expenses.html', label:'Money',      note:'Expenses, sales and did it pay for itself' },
     { file:'contacts.html', label:'Collectors', note:'Who you met, follow-ups and the debrief' },
-    { file:'jury.html',     label:'Mock jury',  note:'Practice review — scaffolding only' },
+    { file:'jury.html',     label:'Mock jury',  note:'Practice review — scaffolding only', labs:true },
     { file:'map.html',      label:'Map',        note:'The full-page map' }
   ];
 
@@ -86,7 +86,7 @@ var ASTNav = (function () {
     list.setAttribute('role', 'menu');
     list.innerHTML = PAGES.map(function (p) {
       var on = p.file === here;
-      return '<a class="nav-item' + (on ? ' is-here' : '') + '" role="menuitem" href="' +
+      return '<a class="nav-item' + (on ? ' is-here' : '') + (p.labs ? ' labs-only' : '') + '" role="menuitem" href="' +
         esc(p.file) + '"' + (on ? ' aria-current="page"' : '') + '>' +
         '<span class="nav-item-label">' + esc(p.label) +
         (on ? ' <span class="nav-here">you are here</span>' : '') + '</span>' +
@@ -106,6 +106,12 @@ var ASTNav = (function () {
       '<span class="nav-item-label">Sync now</span>' +
       '<span class="nav-item-note" id="navSyncNote"></span></button>';
     list.appendChild(acts);
+
+    /* The public basics (plan C7), at the foot of the menu on every page. */
+    var legal = document.createElement('div');
+    legal.className = 'nav-legal';
+    legal.innerHTML = '<a href="privacy.html" role="menuitem">Privacy</a><a href="terms.html" role="menuitem">Terms</a>';
+    list.appendChild(legal);
 
     /* Which ledger every page is showing: Winter or Summer. Switching is a
        device pref and a reload, so every page reads the same ledger. */
@@ -200,7 +206,22 @@ var ASTNav = (function () {
   /** Mount into the page's own header without every page repeating the call. */
   function auto(opts) {
     var host = document.querySelector('.header-actions');
+    demoBanner();
     return host ? mount(host, opts) : null;
+  }
+
+  /* A demo tab (?demo=1, set up in each page's head) says so on every page,
+     with the way out, so nobody mistakes the invented season for theirs. */
+  function demoBanner() {
+    if (!window.AST_DEMO || document.getElementById('demoBanner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'demoBanner';
+    bar.className = 'demo-banner';
+    bar.setAttribute('role', 'note');
+    bar.innerHTML = '<strong>Demo.</strong> These shows are invented, and nothing you do here is kept: ' +
+      'closing this tab clears it, and your own season is not touched. ' +
+      '<a href="' + location.pathname.split('/').pop() + '?demo=0">Leave the demo</a>';
+    document.body.insertBefore(bar, document.body.firstChild);
   }
 
   return { PAGES: PAGES, mount: mount, auto: auto, currentFile: currentFile };

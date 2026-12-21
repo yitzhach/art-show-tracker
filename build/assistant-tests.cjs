@@ -104,6 +104,10 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
       const rows = (body.appData || '').split('\n').slice(1).map(l => l.split(' | '));
       const text = rows.slice(0, 2).map(c => c[1] + ': apply by ' + c[3].slice(0, 10) + ', ' + c[5]).join('\n') || 'None this week.';
       events = [{ type: 'text', text }, { type: 'end', reason: 'end_turn' }];
+    } else if (/^https:\/\/www\.example-art-fair\.test\/apply$/.test(body.message)) {
+      events = [{ type: 'web', url: 'https://www.example-art-fair.test/apply', title: 'Example Art Fair 2027 <img src=x onerror=alert(1)>', ok: true },
+                { type: 'web', url: 'https://www.example-art-fair.test/members', ok: false, why: 'The site wouldn\u2019t let me in.' },
+                { type: 'text', text: 'Added the Example Art Fair.' }, { type: 'end', reason: 'end_turn' }];
     } else if (/^take me to /.test(body.message)) {
       const [place, control] = body.message.slice(11).split(' / ');
       events = [{ type: 'open', place, control }, { type: 'text', text: 'There it is.' }, { type: 'end', reason: 'end_turn' }];
@@ -483,7 +487,9 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
         imgs.some(i => i.mediaType === 'application/pdf' && Buffer.from(i.data, 'base64').equals(PDF)),
         JSON.stringify(imgs.map(i => i.mediaType)));
   check('the chips clear once sent', (await chips()).length === 0);
-  check('the artist\'s bubble names the files', /\[my-applications\.png, prospectus\.pdf\]/.test(await panelText()));
+  // Either order: each file joins the list when it has finished reading.
+  { const t = await panelText();
+    check('the artist\'s bubble names the files', /\[(my-applications\.png, prospectus\.pdf|prospectus\.pdf, my-applications\.png)\]/.test(t), (t.match(/\[[^\]]*\]/g) || []).join(' ')); }
   // More than three: the first three stay, and it says so.
   await page.setInputFiles(fileInput, [1, 2, 3, 4].map(n => ({ name: 'shot' + n + '.png', mimeType: 'image/png', buffer: PNG })));
   ch = [];
@@ -513,11 +519,12 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
   for (let i = 0; i < 50 && !ch.length; i++) { await page.waitForTimeout(100); ch = (await chips()).filter(t => !/ready/.test(t)); }
   check('a pasted screenshot attaches', /Screenshot\.png \(picture\)/.test(ch.join('|')), JSON.stringify(ch));
   await shadow(() => document.querySelector('studio-assistant').shadowRoot.querySelector('.files .chip button').click());
-  // A bare link is not sent: nothing opens web pages.
+  // A bare link to a site whose terms forbid automated access is not sent (D-186, D-187).
   for (const [link, re, name] of [
     ['https://www.zapplication.org/event-info.php?ID=14704', /Zapplication pages: their terms/, 'a Zapplication link'],
     ['https://www.example-art-fair.test/apply  https://www.zapplication.org/event-info.php?ID=1', /Zapplication pages/, 'several links with a Zapplication one'],
-    ['https://www.example-art-fair.test/apply', /can.t open web pages from here/, 'another site\'s link']]) {
+    ['https://artist.callforentry.org/festivals_unique_info.php?ID=1', /CaF\u00c9 pages: their terms/, 'a CaFÉ link'],
+    ['https://www.eventeny.com/events/vendor/?id=1', /Eventeny pages: their terms/, 'an Eventeny link']]) {
     const before = calls.length;
     await page.fill(box, link);
     await page.press(box, 'Enter');
@@ -530,6 +537,21 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
   await page.press(box, 'Enter');
   await waitIn('.log', /OK\.$/);
   check('a question with a link in it still goes', calls.length === beforeQ + 1);
+  // Any other link goes to the assistant, which opens it (D-187); each page it read is a line above the reply.
+  const beforeL = calls.length;
+  await page.fill(box, 'https://www.example-art-fair.test/apply');
+  await page.press(box, 'Enter');
+  await waitIn('.log', /Added the Example Art Fair\.$/);
+  check('another site\'s bare link is sent to the assistant', calls.length === beforeL + 1 && lastBody && lastBody.message === 'https://www.example-art-fair.test/apply', calls.slice(-1)[0]);
+  const reads = await shadow(() => [...document.querySelector('studio-assistant').shadowRoot.querySelectorAll('.log .web')].map(n => {
+    const a = n.querySelector('a'); return [n.textContent, a ? a.getAttribute('href') : null, a ? a.getAttribute('target') : null, n.innerHTML.indexOf('<img') >= 0];
+  }));
+  check('a page read shows as a line with its title and site, linking to it in a new tab',
+    reads.length === 2 && reads[0][0] === 'Read: Example Art Fair 2027 <img src=x onerror=alert(1)> \u2014 example-art-fair.test' &&
+    reads[0][1] === 'https://www.example-art-fair.test/apply' && reads[0][2] === '_blank' && !reads[0][3], JSON.stringify(reads));
+  check('a page that couldn\'t be read says which site and why', reads.length === 2 && reads[1][0] === 'Couldn\u2019t read example-art-fair.test: The site wouldn\u2019t let me in.' && reads[1][1] === null, JSON.stringify(reads));
+  const order2 = await shadow(() => [...document.querySelector('studio-assistant').shadowRoot.querySelectorAll('.log > *')].slice(-3).map(n => n.className));
+  check('the read lines sit above the reply they led to', /web/.test(order2[0]) && /web/.test(order2[1]) && /bot/.test(order2[2]), JSON.stringify(order2));
 
   // ---- the past loads late -------------------------------------------------------
   console.log('\n-- a message sent before the past has loaded');

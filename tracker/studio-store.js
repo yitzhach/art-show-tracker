@@ -464,9 +464,16 @@ window.ASTStudio = (function () {
   }
 
   /* ---- 6. SIGN-IN -------------------------------------------------------- */
-  function requestCode(email) { return api().requestCode(String(email || '').trim().toLowerCase()); }
+  /* A demo tab (?demo=1) runs on invented shows in its own tab storage.
+     Signing in there would pull a real studio into it, so it is refused. */
+  var DEMO_REFUSAL = 'sign-in is off in the demo. Leave the demo first.';
+  function requestCode(email) {
+    if (window.AST_DEMO) return Promise.reject(new Error(DEMO_REFUSAL));
+    return api().requestCode(String(email || '').trim().toLowerCase());
+  }
 
   function verify(email, code) {
+    if (window.AST_DEMO) return Promise.reject(new Error(DEMO_REFUSAL));
     email = String(email || '').trim().toLowerCase();
     var prev = session();
     return api().verify(email, String(code || '').trim()).then(function (me) {

@@ -273,7 +273,8 @@ function check(name, pass, detail) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: '/tmp/claude-0/-home-user-newTEST/d15e00e5-4a49-5a7f-8c3c-b0ad374c9e94/scratchpad/shot-light-list.png', fullPage: false });
 
-  // ---- 17. network panel -------------------------------------------------
+  // ---- 17. network panel (unfinished, so shown only with ?labs=1: plan C6) --
+  await page.evaluate(() => document.documentElement.classList.add('labs'));
   await page.click('#btnNetwork');
   await page.waitForTimeout(300);
   const netTxt = await page.textContent('.idr-body');
