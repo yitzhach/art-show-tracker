@@ -113,6 +113,16 @@ fully without any of them, and from `file://` the studio is off entirely.
 - `nav.js` — the one page menu, mounted into `.header-actions` on every page;
   also "Account & sync" (→ `index.html#account`) and, signed in, "Sync now".
   Add a page here and nowhere else.
+- `welcome.js` — the first-visit welcome (plan C1): two questions, then the
+  catalogue. Only for a browser with no shows, no sign-in, no saved answers.
+- Demo and labs (plan C5, C6) — the inline scripts at the top of each page's
+  head. `?demo=1` swaps `localStorage` for the tab's own copy, seeded with the
+  sample season (`core.js`), bannered by `nav.js`; studio sign-in is refused
+  in it. `?labs=1` shows `.labs-only` things (unfinished). A new page copies
+  both scripts.
+- `privacy.html` / `terms.html` — drafts until Isaac approves; they describe
+  what the app does, so change them when that changes (a new outside service,
+  something new synced).
 - `plan.js` — Pro previews. Renders disabled cards only; no billing exists.
 - `jury.js` / `jury.html` — mock jury review. Mostly refusals: no storage, no
   transport, no billing, and it says so up front.
@@ -162,6 +172,10 @@ node build/identity-tests.cjs               # no default person; Account & sync 
 node build/first-run-tests.cjs              # empty first run, sample season, old data untouched
 node build/paste-tests.cjs                  # the paste reader vs build/fixtures/paste, then the Import window
 node build/freshness-tests.cjs              # capture dates on facts, last checked, the near-deadline prompt
+node build/welcome-tests.cjs                # first visit: welcome, its two questions, who skips it
+node build/labs-tests.cjs                   # unfinished things hidden unless ?labs=1
+node build/demo-tests.cjs                   # ?demo=1: sample season, real data untouched, no sign-in
+node build/public-tests.cjs                 # privacy/terms drafts, meta and link-preview tags
 node build/run-suites.cjs                   # all of the above + pwa + studio
 npm ci --prefix qa && npm --prefix qa test  # page audit + qa specs → qa/results/audit.json
 qa/browse open <url>                        # read and drive a page as text (Playwright CLI)

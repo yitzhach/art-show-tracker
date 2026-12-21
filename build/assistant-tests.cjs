@@ -487,7 +487,9 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
         imgs.some(i => i.mediaType === 'application/pdf' && Buffer.from(i.data, 'base64').equals(PDF)),
         JSON.stringify(imgs.map(i => i.mediaType)));
   check('the chips clear once sent', (await chips()).length === 0);
-  check('the artist\'s bubble names the files', /\[my-applications\.png, prospectus\.pdf\]/.test(await panelText()));
+  // Either order: each file joins the list when it has finished reading.
+  { const t = await panelText();
+    check('the artist\'s bubble names the files', /\[(my-applications\.png, prospectus\.pdf|prospectus\.pdf, my-applications\.png)\]/.test(t), (t.match(/\[[^\]]*\]/g) || []).join(' ')); }
   // More than three: the first three stay, and it says so.
   await page.setInputFiles(fileInput, [1, 2, 3, 4].map(n => ({ name: 'shot' + n + '.png', mimeType: 'image/png', buffer: PNG })));
   ch = [];

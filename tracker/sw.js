@@ -24,7 +24,7 @@ var SLOW_MS = 5000;
    is missing here, so a new page or script cannot be forgotten. */
 var SHELL = [
   './', 'index.html', 'browse.html', 'calendar.html', 'contacts.html', 'embed.html',
-  'expenses.html', 'jury.html', 'map.html',
+  'expenses.html', 'jury.html', 'map.html', 'privacy.html', 'terms.html',
   'app.css', 'calendar.css', 'intel.css',
   'backup.js', 'calendar.js', 'catalogue.js', 'contacts.js', 'core.js', 'expenses.js', 'fit.js',
   'import-ui.js', 'import.js', 'intel-ui.js', 'intel.js', 'jury.js', 'map.js',

@@ -107,6 +107,12 @@ var ASTNav = (function () {
       '<span class="nav-item-note" id="navSyncNote"></span></button>';
     list.appendChild(acts);
 
+    /* The public basics (plan C7), at the foot of the menu on every page. */
+    var legal = document.createElement('div');
+    legal.className = 'nav-legal';
+    legal.innerHTML = '<a href="privacy.html" role="menuitem">Privacy</a><a href="terms.html" role="menuitem">Terms</a>';
+    list.appendChild(legal);
+
     /* Which ledger every page is showing: Winter or Summer. Switching is a
        device pref and a reload, so every page reads the same ledger. */
     var L = window.AST && window.AST.Ledger;

@@ -32,7 +32,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
 
   const fresh = async () => {
     await p.goto(ROOT + 'index.html', { waitUntil: 'load' });
-    await p.evaluate(() => localStorage.clear());
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
   };
   const visitAll = async () => {
     for (const page of PAGES) {

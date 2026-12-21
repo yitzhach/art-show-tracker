@@ -12,10 +12,14 @@ import { test, expect } from '../../lib/test';
 
 /* `shown` proves it opened; `scope` is what gets checked (default: the
    dialog or drawer around `shown`). The page behind it is audited closed already. */
-type State = { page: string; name: string; open: (p: Page) => Promise<unknown>; shown: string; scope?: string };
+type State = { page: string; name: string; open: (p: Page) => Promise<unknown>; shown: string; scope?: string; newcomer?: boolean };
 
 const click = (sel: string) => (p: Page) => p.click(sel);
 const STATES: State[] = [
+  /* A brand-new browser opens on the welcome (plan C1); every other state is
+     checked as a visitor who has already been through it. */
+  { page: 'index.html', name: 'first-visit welcome', open: async () => {}, shown: '#welcomeModal .modal-card', scope: '#welcomeModal', newcomer: true },
+  { page: 'index.html?demo=1', name: 'demo banner', open: async () => {}, shown: '#demoBanner', scope: '#demoBanner' },
   { page: 'index.html', name: 'page menu', open: click('.nav-btn'), shown: '.nav-list', scope: '.nav-menu' },
   { page: 'index.html', name: 'Add show', open: click('#btnAdd'), shown: '#drawer', scope: '#drawer' },
   { page: 'index.html', name: 'Account & sync', open: click('#syncPill'), shown: '#settingsDrawer', scope: '#settingsDrawer' },
@@ -65,6 +69,7 @@ for (const s of STATES) {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push('js-error: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_BLOCKED_BY_CLIENT/.test(m.text())) errors.push('console: ' + m.text()); });
+    if (!s.newcomer) await page.addInitScript(() => { try { localStorage.setItem('artShowTracker.welcomed', 'qa'); } catch (_) {} });
     await page.goto(s.page);
     // The catalogue wires its buttons once its shows have loaded; a click
     // before that does nothing.

@@ -19,7 +19,7 @@ const config: SiteConfig = {
   // Every page in nav.js's menu, plus the embed widget.
   pages: [
     'index.html', 'browse.html', 'calendar.html', 'expenses.html',
-    'contacts.html', 'jury.html', 'map.html', 'embed.html',
+    'contacts.html', 'jury.html', 'map.html', 'embed.html', 'privacy.html', 'terms.html',
   ],
 
   // Deadlines and "days until" are relative to today; freeze it so a commit

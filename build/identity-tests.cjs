@@ -28,7 +28,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
 
   // ---- a brand-new browser sees no person's name anywhere -------------------
   await p.goto(ROOT + 'index.html', { waitUntil: 'load' });
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
   for (const page of PAGES) {
     await p.goto(ROOT + page, { waitUntil: 'load' });
     await p.waitForTimeout(250);
@@ -81,7 +81,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   check('and is still there after a reload', /^Dana Glass/.test(kept), kept);
 
   // ---- Account & sync tells a newcomer the truth (A4) ------------------------
-  await p.evaluate(() => { localStorage.clear(); });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
   await p.goto(ROOT + 'index.html#account', { waitUntil: 'load' });
   await p.waitForTimeout(500);
   const acct = await p.evaluate(() => {
@@ -111,7 +111,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
         JSON.stringify(using));
   check('signed in to nothing, it still does not claim an account holds anything', /In this browser/.test(using.where) ||
         /are in your account/.test(using.where), using.where);
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
 
   check('no page errors along the way', errs.length === 0, errs.join(' | '));
   await b.close();

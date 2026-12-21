@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Demo mode (plan C5): ?demo=1 runs this tab on its own storage, seeded with
+   the invented sample season, so a demo never reads or writes the device's
+   real season, hearts, settings or account. It lasts for the tab (until
+   ?demo=0 or the tab closes). Inline and first, before anything reads storage. */
+(function () {
+  try {
+    var q = /[?&]demo=([01])/.exec(location.search), ss = window.sessionStorage, P = 'astDemo:';
+    if (q && q[1] === '0') {
+      for (var i = ss.length - 1; i >= 0; i--) { var k = ss.key(i); if (k && k.indexOf(P) === 0) ss.removeItem(k); }
+      ss.removeItem('astDemo');
+    } else if (q) ss.setItem('astDemo', '1');
+    if (ss.getItem('astDemo') !== '1') return;
+    var keys = function () { var a = []; for (var j = 0; j < ss.length; j++) { var k = ss.key(j); if (k && k.indexOf(P) === 0) a.push(k.slice(P.length)); } return a; };
+    var shim = {
+      getItem: function (k) { return ss.getItem(P + k); },
+      setItem: function (k, v) { ss.setItem(P + k, String(v)); },
+      removeItem: function (k) { ss.removeItem(P + k); },
+      clear: function () { keys().forEach(function (k) { ss.removeItem(P + k); }); },
+      key: function (n) { return keys()[n] || null; },
+      get length() { return keys().length; }
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return shim; } });
+    window.AST_DEMO = true;
+    document.documentElement.classList.add('demo');
+  } catch (_) {}
+})();
+</script>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('artShowTracker.theme');
+    if (t !== 'dark' && t !== 'light') {
+      t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+    /* Unfinished features (mock jury, Pro previews, the member network, calendar
+       connections) stay hidden unless this device asked for them with ?labs=1
+       (plan P-9, C6); ?labs=0 hides them again. */
+    var lq = /[?&]labs=([01])/.exec(location.search);
+    if (lq) localStorage.setItem('artShowTracker.labs', lq[1]);
+    if (localStorage.getItem('artShowTracker.labs') === '1') document.documentElement.classList.add('labs');
+  } catch (_) {
+    /* Private mode or blocked storage. Falling through leaves the CSS
+       defaults in charge, which is exactly what happened before. */
+  }
+})();
+</script>
+<title>Terms — Show Ledger</title>
+<meta name="description" content="The plain terms for using Show Ledger, a free planning tool for artists choosing art shows.">
+<meta property="og:title" content="Terms — Show Ledger">
+<meta property="og:description" content="The plain terms for using Show Ledger, a free planning tool for artists choosing art shows.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://art-show-tracker.bobdylan2000.workers.dev/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="app.css?v=40df7ba8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5d4f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <h1>Terms</h1>
+    <span class="sub">The plain rules for using Show Ledger</span>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-quiet" href="index.html">&larr; Back to ledger</a>
+    <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
+           stroke-linecap="round" id="iconSun">
+        <circle cx="10" cy="10" r="3.6"/>
+        <path d="M10 1.6v2.2M10 16.2v2.2M2.6 10H4.8M15.2 10h2.2M4.8 4.8l1.6 1.6M13.6 13.6l1.6 1.6M15.2 4.8l-1.6 1.6M6.4 13.6l-1.6 1.6"/>
+      </svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
+           stroke-linecap="round" stroke-linejoin="round" id="iconMoon" hidden>
+        <path d="M16.5 11.8A6.9 6.9 0 0 1 8.2 3.5a6.9 6.9 0 1 0 8.3 8.3z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="doc-page">
+<p class="doc-draft" role="note"><strong>Draft.</strong> This page has not yet been read and approved by the person who runs this site. It describes how the app works today; until it stops saying "draft", treat it as a plain description, not a promise.</p>
+
+<h2>What this is</h2>
+<p>Show Ledger helps working artists choose which art shows to apply to, plan a season and see whether each show paid. It is offered as is, for free, while it is being built. Some parts are unfinished and may change.</p>
+
+<h2>The facts in it</h2>
+<ul>
+  <li>Show facts (dates, fees, deadlines, places) come from the shows' own pages and are dated where we know when they were read. Shows change their details. <strong>Always check the show's own page before you apply or pay.</strong></li>
+  <li>A fact with no source says "not known". The app never guesses a fee or a date.</li>
+  <li>Fit scores and rankings are a way to sort shows by what you said matters to you. They are not a prediction of acceptance or of sales.</li>
+  <li>Sales tax figures are the state rate only. Nothing in the app is tax advice, and it never says what is deductible.</li>
+</ul>
+
+<h2>The assistant</h2>
+<p>The assistant can be wrong. It proposes changes and saves only what you confirm, and every saved change can be undone. Check what it proposes, especially fees and dates.</p>
+
+<h2>Your data</h2>
+<p>What you enter is yours. Most of it stays on your device (see <a href="privacy.html">Privacy</a>). Keep a backup: if your browser's storage is cleared, a device-only season cannot be recovered by anyone.</p>
+
+<h2>Fair use</h2>
+<ul>
+  <li>Use it for your own work as an artist, or to show it to someone.</li>
+  <li>Do not use the assistant to read sites that forbid it, or to collect other people's details.</li>
+  <li>Collectors' details are other people's information. Contact them only in ways they agreed to.</li>
+</ul>
+
+<h2>No charges</h2>
+<p>Nothing here costs money. There is no billing, and nothing will be charged without you choosing a paid plan first, if one ever exists.</p>
+
+<h2>Changes</h2>
+<p>These terms may change as the app does. This page will say when it last changed once it stops being a draft.</p>
+
+<p class="exp-foot" id="buildStamp"></p>
+</main>
+
+<script src="core.js?v=40df7ba8"></script>
+<script src="pwa.js?v=40df7ba8"></script>
+<script src="studio-sdk.js?v=40df7ba8"></script>
+<script src="studio-store.js?v=40df7ba8"></script>
+<script src="studio-ui.js?v=40df7ba8"></script>
+<script src="nav.js?v=40df7ba8"></script>
+<script src="version.js?v=40df7ba8"></script>
+<script>
+var T = window.AST.Theme;
+function icons(t) { document.getElementById('iconSun').hidden = t === 'dark'; document.getElementById('iconMoon').hidden = t !== 'dark'; }
+T.onChange(icons);
+T.init();
+document.getElementById('btnTheme').addEventListener('click', function () { window.AST.Theme.toggle(); });
+window.ASTVersion.mount(document.getElementById('buildStamp'));
+window.ASTNav.auto();
+</script>
+</body>
+</html>

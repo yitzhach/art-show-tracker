@@ -122,7 +122,7 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   const ROOT = 'http://127.0.0.1:8765/tracker/';
   await p.goto(ROOT + 'index.html', { waitUntil: 'load' });
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
   await p.reload({ waitUntil: 'load' });
   await p.waitForTimeout(400);
 
@@ -243,7 +243,7 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
         st.params.title === 'share_title' && st.params.text === 'share_text' && st.params.url === 'share_url', JSON.stringify(st));
 
   await p.goto(ROOT + 'index.html', { waitUntil: 'load' });
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('artShowTracker.welcomed', 'test'); });
   await p.goto(ROOT + 'index.html?share_title=' + encodeURIComponent('Harbor Days Art Fair') +
                '&share_text=' + encodeURIComponent('https://example.org/harbor-days') + '#x', { waitUntil: 'load' });
   await p.waitForTimeout(500);
