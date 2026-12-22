@@ -61,7 +61,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=764b9523">
+<link rel="stylesheet" href="app.css?v=d94b1e89">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -97,7 +97,7 @@
 </header>
 
 <main class="doc-page">
-<p>On a show's page in your browser (Zapplication, the show's own site, an email you opened in the browser), tap this button and the show opens here in <strong>Add shows</strong>. You check every value before anything is saved.</p>
+<p>On a show's page in your browser (Zapplication, the show's own site, an email you opened in the browser), tap this button and the show opens here in <strong>Import shows</strong>. You check every value before anything is saved.</p>
 
 <h2>Your button</h2>
 <div class="send-row">
@@ -129,22 +129,22 @@
 </ul>
 
 <h2>If you use Show Ledger from your home screen</h2>
-<p>An iPhone keeps the home-screen app's saved data apart from Safari's, so a show added in the Safari tab stays in Safari. Signed in to a studio account, your shows reach both. Not signed in? The button also copies the page's text: open Show Ledger from your home screen, open <strong>Add shows</strong>, paste it into the box and choose <strong>Read the text</strong>.</p>
+<p>An iPhone keeps the home-screen app's saved data apart from Safari's, so a show added in the Safari tab stays in Safari. Signed in to a studio account, your shows reach both. Not signed in? The button also copies the page's text: open Show Ledger from your home screen, open <strong>Import shows</strong>, paste it into the box and choose <strong>Read the text</strong>.</p>
 
 <p class="exp-foot" id="buildStamp"></p>
 </main>
 
-<script src="core.js?v=764b9523"></script>
-<script src="pwa.js?v=764b9523"></script>
-<script src="studio-sdk.js?v=764b9523"></script>
-<script src="studio-store.js?v=764b9523"></script>
-<script src="studio-ui.js?v=764b9523"></script>
-<script src="nav.js?v=764b9523"></script>
-<script src="version.js?v=764b9523"></script>
-<script src="send-button.js?v=764b9523"></script>
+<script src="core.js?v=d94b1e89"></script>
+<script src="pwa.js?v=d94b1e89"></script>
+<script src="studio-sdk.js?v=d94b1e89"></script>
+<script src="studio-store.js?v=d94b1e89"></script>
+<script src="studio-ui.js?v=d94b1e89"></script>
+<script src="nav.js?v=d94b1e89"></script>
+<script src="version.js?v=d94b1e89"></script>
+<script src="send-button.js?v=d94b1e89"></script>
 <script>
 (function () {
-  var code = window.ASTSendButton.source(location.origin);
+  var code = window.ASTSendButton.source(location.href);
   var a = document.getElementById('sendLink'), box = document.getElementById('sendCode');
   a.setAttribute('href', code);
   box.value = code;

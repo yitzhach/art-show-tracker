@@ -28,9 +28,12 @@ const ZAPP = fs.readFileSync(path.join(__dirname, 'fixtures', 'paste', 'zapp-lis
 
 // ---- part 1 ----------------------------------------------------------------
 console.log('\n-- the bookmark and what it sends');
-const code = S.source('http://127.0.0.1:8765/');
+const code = S.source(ROOT + 'send.html');
 check('the bookmark is a javascript: address for this site\'s ledger',
       code.startsWith('javascript:') && code.indexOf('http://127.0.0.1:8765/tracker/index.html') !== -1);
+const live = S.source('https://art-show-tracker.example.dev/send.html?v=1');
+check('on the live site (ledger served at the root) it opens /index.html, not /tracker/index.html',
+      live.indexOf('"https://art-show-tracker.example.dev/index.html"') !== -1 && live.indexOf('/tracker/') === -1, live.slice(0, 120));
 check('it has no % or # in it (browsers decode or cut those in a bookmark)', !/[%#]/.test(code));
 check('it is short enough to paste into a bookmark', code.length < 800, String(code.length));
 check('it is valid JavaScript', (() => { try { new Function(code.slice('javascript:'.length)); return true; } catch (e) { return false; } })());
@@ -69,7 +72,7 @@ check('the text is capped', S.decode(pack({ x: 'a'.repeat(S.MAX_TEXT + 50) })).t
       '</body>' });
   });
   ctx.on('page', pg => pg.on('pageerror', e => errs.push(e.message)));
-  const bookmark = S.source('http://127.0.0.1:8765').slice('javascript:'.length);
+  const bookmark = S.source(ROOT + 'send.html').slice('javascript:'.length);
 
   async function tap(page) {
     const popupP = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
@@ -122,7 +125,7 @@ check('the text is capped', S.decode(pack({ x: 'a'.repeat(S.MAX_TEXT + 50) })).t
   const setup = await ctx.newPage();
   await setup.goto(ROOT + 'send.html', { waitUntil: 'load' });
   const href = await setup.getAttribute('#sendLink', 'href');
-  check('the button on the page is the bookmark for this site', href === S.source('http://127.0.0.1:8765'), href && href.slice(0, 80));
+  check('the button on the page is the bookmark for this site', href === S.source(ROOT + 'send.html'), href && href.slice(0, 80));
   check('the code box holds the same code', (await setup.inputValue('#sendCode')) === href);
   await setup.click('#sendLink');
   await setup.waitForTimeout(200);

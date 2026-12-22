@@ -6,16 +6,18 @@
    artist's own browser, on the artist's tap: it takes the page's visible text
    (or the part the artist selected), its title and its address, and opens
    this app's ledger with them in the address's #fragment. The ledger opens
-   Add shows on that text and reads it, and nothing is saved before the
+   Import shows on that text and reads it, and nothing is saved before the
    artist presses Import. Nothing on this site ever fetches or frames the
    show's page (Zapplication's terms forbid automated access; see
    docs/audit-2026-11.md), and a #fragment is never sent to any server.
 
    The text also goes to the clipboard where the browser allows it, because
    an iPhone keeps a home-screen app's storage apart from Safari's: there the
-   artist opens the app and pastes it into Add shows.
+   artist opens the app and pastes it into Import shows.
 
-   source(origin) is the bookmark's address; decode(hash) reads one back.
+   source(page) is the bookmark's address, for the ledger beside the page
+   given (the live site serves the ledger at /index.html, a local copy at
+   /tracker/index.html); decode(hash) reads one back.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -24,8 +26,8 @@
 
   /* No literal '%' or '#' in the bookmark: browsers decode '%' sequences in a
      javascript: address, and some cut it at '#'. "\x23" is '#'. */
-  function source(origin) {
-    var home = String(origin || '').replace(/\/+$/, '') + '/tracker/index.html';
+  function source(page) {
+    var home = new URL('index.html', String(page || '')).href;
     return 'javascript:(function(){' +
       'var d=document,g=window.getSelection?String(getSelection()):"",' +
       'x=(g.length>40?g:(d.body?d.body.innerText:"")).replace(/[ \\u00a0]+\\n/g,"\\n").replace(/\\n{3,}/g,"\\n\\n").trim().slice(0,' + MAX_TEXT + '),' +
