@@ -34,8 +34,8 @@ window.ASTImport = (function () {
 
   var CONFIDENCE_LABEL = {
     high: 'Read from a label',
-    med:  'Recognised by shape — check it',
-    low:  'Inferred — check it',
+    med:  'Looks right, but check it',
+    low:  'A guess, so check it',
     none: 'Not found'
   };
 
@@ -1353,6 +1353,8 @@ window.ASTImport = (function () {
       seen[sig] = true;
       if (c.dupe && c.dupe.kind !== 'similar') c.include = false;
     });
+    /* One show on its own was added on purpose: a show you have is updated. */
+    if (rows.length === 1) rows[0].include = true;
     return rows;
   }
 
@@ -1360,30 +1362,63 @@ window.ASTImport = (function () {
   function toShow(cand, existing) {
     var f = cand.fields;
     var base = existing || {};
-    return A.makeShow({
+    /* Updating a show you have: an empty cell means the page did not say, so
+       what you already recorded stays. It never wipes a fee or a deadline. */
+    var text = function (k) { return f[k].value || base[k] || ''; };
+    var num = function (k) {
+      if (f[k].value !== '') return Number(f[k].value);
+      return base[k] === undefined ? null : base[k];
+    };
+    return A.makeShow(Object.assign({}, base, {
       id: existing ? existing.id : undefined,
       createdAt: existing ? existing.createdAt : undefined,
-      name: f.name.value,
-      city: f.city.value,
-      state: f.state.value.toUpperCase().slice(0, 2),
-      lat: f.lat.value === '' ? null : Number(f.lat.value),
-      lng: f.lng.value === '' ? null : Number(f.lng.value),
-      startDate: f.startDate.value,
-      endDate: f.endDate.value,
-      applyBy: f.applyBy.value,
+      updatedAt: undefined,
+      name: text('name'),
+      city: text('city'),
+      state: text('state').toUpperCase().slice(0, 2),
+      lat: num('lat'),
+      lng: num('lng'),
+      startDate: text('startDate'),
+      endDate: text('endDate'),
+      applyBy: text('applyBy'),
       status: f.status.value || base.status || 'interested',
       rating: base.rating || 0,
-      juryFee: f.juryFee.value === '' ? null : Number(f.juryFee.value),
-      boothFee: f.boothFee.value === '' ? null : Number(f.boothFee.value),
-      routeNumber: f.routeNumber.value,
+      juryFee: num('juryFee'),
+      boothFee: num('boothFee'),
+      routeNumber: text('routeNumber'),
       isAlternate: existing ? existing.isAlternate : /\b(?:alt|alternate|backup)\b/i.test(f.notes.value),
-      notes: f.notes.value || base.notes || '',
-      url: f.url.value,
+      notes: text('notes'),
+      url: text('url'),
+      catalogueId: base.catalogueId || cand.catalogueId || undefined,
       /* Pasting a show's own page is looking at it: that counts as checked
          today. A spreadsheet or a results list is not the show's page. */
       checkedAt: cand.source === 'paste' ? A.todayISO() : (base.checkedAt || ''),
-      source: cand.source
+      source: existing ? existing.source : cand.source
+    }));
+  }
+
+  /** A show from All shows as a candidate, so it goes through the same review. */
+  function fromCatalogue(rec) {
+    var f = blankFields(), why = 'From All shows.';
+    ['name', 'city', 'state', 'startDate', 'endDate', 'applyBy', 'boothFee', 'lat', 'lng', 'url'].forEach(function (k) {
+      f[k] = cell(rec[k], HIGH, why);
     });
+    f.juryFee = cell(rec.fee, HIGH, why);
+    var c = makeCandidate(f, '', 'catalogue');
+    c.catalogueId = rec.id;
+    return c;
+  }
+
+  /** Fills a candidate's empty cells from another reading of the same show. Returns how many. */
+  function fillBlanks(cand, other, note) {
+    var n = 0;
+    FIELD_KEYS.forEach(function (k) {
+      if (k === 'url' || k === 'name' || cand.fields[k].value || !other.fields[k].value) return;
+      var o = other.fields[k];
+      cand.fields[k] = cell(o.value, o.confidence, [note, o.note].filter(Boolean).join(' '));
+      n++;
+    });
+    return n;
   }
 
   /** Blocking problems, shown per row so a bad row cannot be committed blind. */
@@ -1543,7 +1578,7 @@ window.ASTImport = (function () {
     scanDates: scanDates, scanRange: scanRange, coerceDate: coerceDate,
     coerceMoney: coerceMoney, coerceStatus: coerceStatus,
     normName: normName, findDuplicate: findDuplicate, markDuplicates: markDuplicates,
-    toShow: toShow, validate: validate,
+    toShow: toShow, validate: validate, fromCatalogue: fromCatalogue, fillBlanks: fillBlanks,
     Geocoder: Geocoder, geoKey: geoKey
   };
 })();

@@ -65,6 +65,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   check('the card file is named without a person', share.file.indexOf('shows-') === 0, share.file);
 
   // ---- typing a name puts it in the header ----------------------------------
+  await p.click('#navMenuBtn');
   await p.click('#btnShare');
   await p.waitForTimeout(300);
   const opened = await p.evaluate(() => ({ artist: document.querySelector('#shrArtist').value, link: document.querySelector('#shrLink').value }));

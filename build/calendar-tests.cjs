@@ -473,6 +473,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   await p.waitForTimeout(150);
 
   // ---- the honesty rules -------------------------------------------------
+  await p.click('#navMenuBtn');
   await p.click('#btnConnect');
   await p.waitForTimeout(250);
   const stubs = await p.$$eval('.cal-sheet .cal-stub .btn', els =>

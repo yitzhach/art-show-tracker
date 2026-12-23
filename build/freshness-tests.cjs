@@ -133,6 +133,7 @@ check('an estimate is never given a capture date', estimateDated === 0, String(e
     disabled: document.querySelector('#f_checkedNow').disabled }));
   check('the edit pane says when the details were last checked', /Not checked against the show's page yet/.test(pane.text) && !pane.disabled,
         JSON.stringify(pane));
+  await p.click('#moreApp > summary');
   await p.click('#f_checkedNow');
   check('"I checked it today" in the pane shows today', /today/.test(await p.textContent('#f_checkedText')));
   await p.click('#btnSave');

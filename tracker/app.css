@@ -197,7 +197,7 @@ textarea.control { min-height:110px; resize:vertical; line-height:1.6; }
    catalogue's .rowhead: they still read as headings, and the affordance is the
    hover and the arrow rather than a button chrome. */
 .list-head [data-sort] {
-  font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit;
+  font-family:inherit;
   background:none; border:none; padding:0; cursor:pointer; text-align:left;
   display:inline-flex; align-items:center; gap:5px;
 }
@@ -214,7 +214,7 @@ textarea.control { min-height:110px; resize:vertical; line-height:1.6; }
    button cannot nest inside a button. `.show-row` keeps the data-id and the
    hot/hidden classes so every handler and selector still finds it. */
 .show-row {
-  display:grid; grid-template-columns:minmax(0,1fr) 34px; align-items:stretch;
+  display:grid; grid-template-columns:minmax(0,1fr) 34px 34px; align-items:center;
   border-bottom:1px solid var(--line);
 }
 .row-main {
@@ -222,7 +222,7 @@ textarea.control { min-height:110px; resize:vertical; line-height:1.6; }
   cursor:pointer; font:inherit; color:inherit;
 }
 .show-row:hover { background:var(--surface); }
-.list-head { padding-right:34px; }
+.list-head { padding-right:68px; }
 
 /* ---- Hide a show from the plan ------------------------------------------ */
 .row-eye {
@@ -1010,3 +1010,214 @@ html:not(.labs) .labs-only { display:none !important; }
 .doc-draft { border: 1px solid var(--warn); border-radius: 8px; padding: 10px 14px; color: var(--ink); background: transparent; }
 .nav-legal { display: flex; gap: 14px; padding: 8px 14px 10px; font-size: 13px; border-top: 1px solid var(--line); }
 .nav-legal a { color: var(--muted); }
+
+/* ==========================================================================
+   ONE FRAME, EVERY SCREEN — the tab bar and the phone header (nav.js)
+
+   A phone gets one line at the top (the page's name and the menu) and the
+   five main places along the bottom, under the thumb. A computer gets the
+   same places as plain links in the header. Safe areas keep both clear of an
+   iPhone's notch and home bar when the app is opened from the home screen.
+   ========================================================================== */
+.phone-only { display:none !important; }
+.btn-pair { display:inline-flex; gap:8px; }
+.app-header .brand { flex:0 1 auto; }
+.tabbar { display:flex; align-items:center; gap:4px; margin:0 auto 0 12px; }
+.tabbar-item {
+  display:inline-flex; align-items:center; min-height:44px; padding:0 12px;
+  font-size:13px; font-weight:400; color:var(--muted); text-decoration:none; white-space:nowrap;
+}
+.tabbar-item:hover { color:var(--ink); }
+.tabbar-item.is-here { color:var(--ink); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+.tabbar-item svg { display:none; }
+.tabbar-add { display:none; }
+.nav-list { max-height:calc(100vh - 90px); overflow-y:auto; left:auto; right:0; }
+.header-actions .nav-menu { order:9; }
+.nav-theme { display:none; }
+@media (max-width:1180px) { .brand .sub { display:none; } }
+@media (min-width:768px) and (max-width:900px) { .tabbar-item { padding:0 7px; } }
+
+@media (max-width:767px) {
+  .phone-only { display:revert !important; }
+  .phone-only[hidden] { display:none !important; }
+  .wide-only { display:none !important; }
+  .nav-theme { display:flex; }
+
+  .app-header {
+    position:sticky; top:0; z-index:30; background:var(--bg); flex-wrap:nowrap; gap:10px;
+    padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+  }
+  .app-header .brand { min-width:0; flex:1 1 auto; }
+  .app-header .brand h1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .header-actions { flex-wrap:nowrap; flex:0 0 auto; }
+  /* Only the menu, the assistant and a page's own main button stay up here. */
+  .header-actions > *:not(.nav-menu):not(.assistant-top):not(.phone-keep) { display:none !important; }
+  .nav-menu { flex:0 0 auto; position:static; }
+  .nav-btn { width:auto; min-width:44px; padding:0 10px; border-color:var(--line); }
+  .nav-btn-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .nav-list {
+    position:fixed; left:0; right:0; min-width:0; max-width:none; max-height:none; border-width:1px 0 0;
+    top:calc(61px + env(safe-area-inset-top)); bottom:calc(58px + env(safe-area-inset-bottom));
+    box-shadow:none; overscroll-behavior:contain;
+  }
+
+  body.has-tabbar { padding-bottom:calc(58px + env(safe-area-inset-bottom)); }
+  .tabbar {
+    position:fixed; left:0; right:0; bottom:0; margin:0; gap:0; align-items:stretch;
+    background:var(--bg); border-top:1px solid var(--line);
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .tabbar-item, .tabbar-add {
+    flex:1 1 0; min-width:0; min-height:57px; padding:6px 2px 5px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3px; font-size:11px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tabbar-item svg { display:block; }
+  .tabbar-item.is-here { color:var(--accent); box-shadow:none; }
+  .tabbar-add svg { background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:4px; width:30px; height:30px; margin-top:-4px; }
+  .tabbar-add { color:var(--ink); }
+
+  .toast { bottom:calc(72px + env(safe-area-inset-bottom)) !important; }
+  .drawer-head { padding-top:calc(12px + env(safe-area-inset-top)); }
+  .drawer-foot { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .modal-head { padding-top:calc(12px + env(safe-area-inset-top)); }
+  .modal-foot { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .modal-card { height:100dvh; max-height:100dvh; }
+  .demo-banner { font-size:13px; padding:6px 12px; }
+
+  /* ---- The ledger, on one screen ---- */
+  .toolbar { flex-wrap:nowrap; gap:8px; padding:4px 0 8px; }
+  .toolbar .spacer { display:none; }
+  .toolbar .chips { flex:1 1 auto; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .toolbar .chips::-webkit-scrollbar { display:none; }
+  .toolbar .chip { flex:0 0 auto; min-height:40px; }
+  .toolbar .field-inline { display:none; }
+  .toolbar .btn { flex:0 0 auto; min-height:40px; padding:0 14px; }
+  .next-up {
+    width:100%; text-align:left; display:grid !important; gap:2px; padding:12px 14px; margin:0 0 10px;
+    border:1px solid var(--line); border-left:3px solid var(--accent); background:var(--surface);
+  }
+  .next-up .nu-name { font-size:15px; font-weight:400; }
+  .next-up .nu-when { font-size:13px; }
+  .next-up .nu-when.d-ok { color:var(--ink); }
+
+  .show-row { grid-template-columns:minmax(0,1fr) 44px; }
+  .show-row .row-main { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:13px 0; }
+  .show-row .row-main > .num { display:none; }
+  .show-row .row-main > span:nth-child(2) { grid-column:1; grid-row:1 / span 2; }
+  .show-row .r-status { grid-column:2; grid-row:1; margin:0; justify-self:end; }
+  .show-row .r-dates { grid-column:1; }
+  .show-row .r-deadline { grid-column:2; justify-self:end; text-align:right; }
+  .show-row .r-rating { grid-column:1; margin:2px 0 0; }
+  .show-row .r-rating.is-unrated { display:none; }
+  .show-row .row-eye { display:none; }
+  .show-row.is-hidden .row-eye { display:flex; opacity:1; }
+
+  /* ---- Folded extras ---- */
+  .panel + .panel { margin-top:0; }
+  .rail .panel { padding:14px 0; border-bottom:1px solid var(--line); }
+  .rail .panel h2 { margin:0 0 8px; }
+  .panel.is-folded h2 { margin:0; }
+  .panel.is-folded > *:not(h2):not(.panel-head),
+  .panel.is-folded > .panel-head > *:not(h2) { display:none !important; }
+  .panel.is-folded .panel-head h2 { flex:1; }
+  .fold-btn::after { content:'\2212'; margin-left:auto; font-size:18px; font-weight:300; letter-spacing:0; }
+  .is-folded .fold-btn::after { content:'+'; }
+}
+.fold-btn {
+  display:flex; align-items:center; width:100%; padding:0; text-align:left; color:inherit;
+  font:inherit; letter-spacing:inherit; text-transform:inherit;
+}
+.fold-btn:disabled { cursor:default; }
+@media (max-width:767px) { .fold-btn { min-height:34px; } }
+
+/* The edit form: everyday fields, then one fold per kind of extra. */
+.more { border-top:1px solid var(--line); }
+.more:last-of-type { border-bottom:1px solid var(--line); margin-bottom:12px; }
+.more > summary {
+  display:flex; align-items:center; gap:10px; min-height:52px; cursor:pointer; list-style:none;
+  font-size:14px; font-weight:400;
+}
+.more > summary::-webkit-details-marker { display:none; }
+.more > summary::after { content:'+'; margin-left:auto; font-size:20px; color:var(--muted); }
+.more[open] > summary::after { content:'\2212'; }
+.more-has { font-size:12px; color:var(--muted); }
+.more fieldset { border:0; margin:0; padding:0; }
+
+/* The map over the whole window: a phone's only map, and "Full screen" elsewhere. */
+.map-shell.is-sheet {
+  position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; border:none;
+}
+.map-shell.is-sheet .map-sheet-head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex:0 0 auto;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px; border-bottom:1px solid var(--line);
+}
+.map-shell.is-sheet .map-canvas { flex:1 1 auto; height:auto !important; min-height:0; border:none; }
+html.map-open, html.map-open body { overflow:hidden; }
+@media (max-width:767px) {
+  .map-page .map-canvas { height:calc(100dvh - 190px - env(safe-area-inset-bottom)); }
+}
+
+.row-info { justify-self:center; }
+.row-eye { align-self:stretch; }
+a.btn-mini { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+
+/* ---- All shows: your own rankings wait behind one line ------------------- */
+.rankerbar > summary {
+  display:flex; align-items:center; gap:8px; min-height:32px; cursor:pointer; list-style:none;
+  font-size:13px; color:var(--muted);
+}
+.rankerbar > summary::-webkit-details-marker { display:none; }
+.rankerbar > summary::before { content:'+'; font-size:16px; width:12px; }
+.rankerbar[open] > summary::before { content:'\2212'; }
+.rankerbar > summary:hover { color:var(--ink); }
+.rankerbar[open] > .rk-row { margin-top:8px; }
+
+@media (max-width:767px) {
+  .show-row .row-info { width:36px; height:36px; font-size:14px; }
+  /* "closed" beside a show already applied to says nothing useful. */
+  .show-row:not([data-status="interested"]) .due-past { visibility:hidden; }
+
+  /* All shows on a phone: search and shows first. What you make, the
+     rankings and the finer filters open with one button. */
+  .find-bar { display:flex !important; align-items:center; gap:10px; padding:10px 16px 0; background:var(--surface); }
+  .find-bar .btn { min-height:44px; flex:0 0 auto; background:var(--bg); }
+  .find-bar .find-sum { flex:1 1 auto; min-width:0; font-size:13px; line-height:1.35; color:var(--muted); }
+  body:not(.find-open) .profilebar, body:not(.find-open) .rankerbar { display:none; }
+  body:not(.find-open) .filters > .f-block:not(.f-main) { display:none; }
+  .filters .f-main { margin-bottom:0; }
+  .filters { padding:12px 16px !important; }
+  .filters #fQuick { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .filters #fQuick .chip { flex:0 0 auto; min-height:40px; }
+}
+
+/* ---- Add a show ---------------------------------------------------------- */
+#impPasteText { min-height:112px; font-family:inherit; font-size:16px; line-height:1.5; }
+.add-ways { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 0; }
+.add-ways .btn { min-height:44px; flex:1 1 auto; justify-content:center; }
+.add-note { margin:12px 0 0; font-size:14px; }
+.add-note:empty { display:none; }
+.add-help { margin:12px 0 0; padding:14px; border:1px solid var(--line); border-radius:var(--radius, 8px); font-size:14px; line-height:1.55; }
+.add-help p { margin:0 0 6px; }
+.add-help ol { margin:0 0 4px; padding-left:20px; }
+.add-help li { margin:0 0 6px; }
+.add-help .btn-row, .add-more .btn-row { flex-wrap:wrap; }
+.add-help .btn-mini, .add-more .btn-mini { min-height:38px; }
+.add-more { margin:0 0 12px; padding:12px; background:var(--surface-2, var(--bg)); border:1px solid var(--line); border-radius:var(--radius, 8px); font-size:14px; }
+.add-more p { margin:0 0 6px; }
+.add-else { list-style:none; margin:18px 0 12px; padding:0; border-top:1px solid var(--line); }
+.add-else li { border-bottom:1px solid var(--line); }
+.add-else a, .add-else .linklike { display:block; width:100%; padding:13px 0; text-align:left; font-size:15px; color:var(--ink); text-decoration:none; }
+.add-else a:hover, .add-else .linklike:hover { color:var(--accent); text-decoration:underline; }
+.linklike { font:inherit; color:var(--accent); background:none; border:none; padding:0; cursor:pointer; text-decoration:underline; }
+.rev-one-head:has(> .col-flag:empty) { display:none; }
+
+.modal-card:focus { outline:none; }
+.rev-one-row input[type="date"] { -webkit-appearance:none; appearance:none; min-height:36px; text-align:left; }
+.rev-one-row input[type="date"]::-webkit-date-and-time-value { text-align:left; }
+@media (max-width:767px) {
+  #impCancel, #importModal .modal-foot .spacer { display:none; }   /* the cross at the top does it */
+  .rev-one { padding:0; border:none; }
+  .rev-one-row .rev-input { max-width:none; min-height:44px; }
+  #importModal .rev-scroll:has(> .rev-one) { border:none; }
+}

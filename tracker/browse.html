@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Theme, before first paint. Everything else about the theme lives in
      core.js, but Theme.init() runs after the body has already been painted
      with the light :root defaults — which flashes white on every navigation
@@ -68,11 +68,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=d94b1e89">
-<link rel="stylesheet" href="intel.css?v=d94b1e89">
+<link rel="stylesheet" href="app.css?v=86699be1">
+<link rel="stylesheet" href="intel.css?v=86699be1">
 <!-- Installable app (PWA): manifest, icons, and pwa.js registers sw.js. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show Ledger">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -96,9 +99,6 @@
       </svg>
     </button>
     <button class="btn btn-quiet labs-only" id="btnNetwork" type="button">Network</button>
-    <a class="btn btn-quiet" href="calendar.html"
-       title="See the season as a calendar, and what it collides with">Calendar</a>
-    <a class="btn btn-primary" href="index.html">&larr; Show Ledger</a>
   </div>
 </header>
 
@@ -106,6 +106,10 @@
      ARTIST PROFILE — what you make, what it sells for, what you want this
      season. Everything below re-ranks from these three controls.
      ========================================================================== -->
+<div class="find-bar phone-only">
+  <p class="find-sum" id="findSum"></p>
+  <button class="btn" id="btnFind" type="button" aria-expanded="false" aria-controls="profileBar">Filters</button>
+</div>
 <div class="profilebar" id="profileBar"></div>
 
 <!-- ==========================================================================
@@ -113,7 +117,8 @@
      this turns it into named ones you can keep, switch between and hand to
      another artist. Private unless deliberately exported.
      ========================================================================== -->
-<div class="rankerbar" id="rankerBar">
+<details class="rankerbar" id="rankerBar">
+  <summary>Make your own ranking</summary>
   <div class="rk-row">
     <div class="rk-field">
       <label class="label" for="rkPick">Rank by</label>
@@ -130,19 +135,19 @@
     <input type="file" id="rkFile" accept="application/json,.json" hidden>
   </div>
   <p class="rk-note" id="rkNote"></p>
-</div>
+</details>
 
 <div class="browse">
   <!-- ==========================================================================
        FILTERS
        ========================================================================== -->
   <aside class="filters" id="filters">
-    <div class="f-block">
+    <div class="f-block f-main">
       <label class="label" for="fText">Search</label>
       <input class="control" id="fText" type="search" placeholder="Show or city">
     </div>
 
-    <div class="f-block">
+    <div class="f-block f-main">
       <div class="chips" id="fQuick" role="group" aria-label="Quick filters">
         <button class="chip" type="button" data-quick="all" aria-pressed="true">All</button>
         <button class="chip chip-heart" type="button" data-quick="liked" aria-pressed="false"
@@ -347,26 +352,26 @@
   </div>
 </section>
 
-<script src="core.js?v=d94b1e89"></script>
-<script src="pwa.js?v=d94b1e89"></script>
-<script src="studio-sdk.js?v=d94b1e89"></script>
-<script src="studio-store.js?v=d94b1e89"></script>
-<script src="studio-ui.js?v=d94b1e89"></script>
-<script src="studio-assistant.js?v=d94b1e89"></script>
-<script src="nav.js?v=d94b1e89"></script>
-<script src="version.js?v=d94b1e89"></script>
-<script src="fit.js?v=d94b1e89"></script>
-<script src="ranker.js?v=d94b1e89"></script>
-<script src="intel.js?v=d94b1e89"></script>
-<script src="members.js?v=d94b1e89"></script>
+<script src="core.js?v=86699be1"></script>
+<script src="pwa.js?v=86699be1"></script>
+<script src="studio-sdk.js?v=86699be1"></script>
+<script src="studio-store.js?v=86699be1"></script>
+<script src="studio-ui.js?v=86699be1"></script>
+<script src="studio-assistant.js?v=86699be1"></script>
+<script src="nav.js?v=86699be1"></script>
+<script src="version.js?v=86699be1"></script>
+<script src="fit.js?v=86699be1"></script>
+<script src="ranker.js?v=86699be1"></script>
+<script src="intel.js?v=86699be1"></script>
+<script src="members.js?v=86699be1"></script>
 <!-- Weather fetches at runtime from the visitor's browser; sales tax is a
      static table. Both are optional: intel-ui.js renders without either. -->
-<script src="weather.js?v=d94b1e89"></script>
-<script src="salestax.js?v=d94b1e89"></script>
-<script src="intel-ui.js?v=d94b1e89"></script>
-<script src="catalogue.js?v=d94b1e89"></script>
-<script src="store-supabase.js?v=d94b1e89"></script>
-<script src="import.js?v=d94b1e89"></script>
+<script src="weather.js?v=86699be1"></script>
+<script src="salestax.js?v=86699be1"></script>
+<script src="intel-ui.js?v=86699be1"></script>
+<script src="catalogue.js?v=86699be1"></script>
+<script src="store-supabase.js?v=86699be1"></script>
+<script src="import.js?v=86699be1"></script>
 <script type="module">
 /* ==========================================================================
    ALL SHOWS
@@ -657,7 +662,28 @@ function visible() {
   return rows;
 }
 
+/* The phone's one line about what is deciding the list, so nothing that is
+   filtering stays hidden when its control does. */
+function paintFind() {
+  const open = document.body.classList.contains('find-open');
+  const p = window.ASTIntel.getProfile();
+  const label = (list, key) => (list.find(x => x.key === key) || {}).label || '';
+  const rk = activeRanker();
+  const on = [];
+  if ($('#fHideAdded').checked) on.push('hiding what is in your ledger');
+  if ($('#fHideBlocked').checked) on.push('hiding shows that skip your medium');
+  if (state.q.states && state.q.states.length) on.push(state.q.states.join(', '));
+  if (Number($('#fMaxFee').value) < Number($('#fMaxFee').max)) on.push('fee up to $' + $('#fMaxFee').value);
+  $('#findSum').textContent = open ? '' :
+    (rk ? 'Ranked by “' + (rk.name || 'Untitled ranking') + '”'
+        : 'Best first for ' + label(window.ASTFit.DISCIPLINES, p.discipline).toLowerCase()) +
+    ($('#fOpen').checked ? ', still open' : ', closed ones too') +
+    (on.length ? ', ' + on.join(', ') : '');
+  $('#btnFind').textContent = open ? 'Show the list' : 'Filters';
+}
+
 function render() {
+  paintFind();
   const rows = visible();
   const list = state.view === 'rows';
   const host = $('#cards');
@@ -1299,6 +1325,13 @@ function importRanker(file) {
 
   fillRankerSelects();
   await loadRankers();
+
+  /* On a phone the settings and finer filters wait behind one button. */
+  $('#btnFind').addEventListener('click', () => {
+    const open = document.body.classList.toggle('find-open');
+    $('#btnFind').setAttribute('aria-expanded', String(open));
+    paintFind();
+  });
 
   $('#rkPick').addEventListener('change', async e => {
     state.rankerId = e.target.value;

@@ -15,7 +15,7 @@ compatibility_date = "2026-08-15"
 directory = "tracker"
 binding = "ASSETS"
 html_handling = "none"
-run_worker_first = ["/v1/*", "/assistant/*", "/"]
+run_worker_first = ["/v1/*", "/assistant/*", "/page", "/"]
 
 # /v1/* goes to the studio API on the same origin (first-party session cookie,
 # no CORS). The API lives in yitzhach/Art-Talk-Back.
@@ -29,6 +29,13 @@ service = "studio-api"
 binding = "ASSISTANT"
 service = "studio-assistant"
 
+# POST /page opens one link an artist pasted. A few a minute per visitor is
+# plenty for a person and useless to a scraper.
+[[ratelimits]]
+name = "PAGE_LIMIT"
+namespace_id = "7301"
+simple = { limit = 12, period = 60 }
+
 # Staging: a separate Worker against the staging API. Deployed by Art-Talk-Back's
 # "Deploy staging" workflow; never by the Git integration.
 [env.staging]
@@ -41,6 +48,11 @@ service = "studio-api-staging"
 [[env.staging.services]]
 binding = "ASSISTANT"
 service = "studio-assistant-staging"
+
+[[env.staging.ratelimits]]
+name = "PAGE_LIMIT"
+namespace_id = "7302"
+simple = { limit = 12, period = 60 }
 
 # Branch previews (Cloudflare runs `wrangler preview` for non-main branches).
 # Previews don't get service bindings, so a preview serves the app but its

@@ -274,9 +274,10 @@ const SETTING_KEYS = ['artShowTracker.catalogue', 'artShowTracker.artistProfile'
   await p.waitForTimeout(500);
   const labels = await p.evaluate(() => ({ exp: document.querySelector('#btnExport').textContent.trim(),
     imp: document.querySelector('#btnImport').textContent.trim(), note: document.querySelector('#backupNote').textContent }));
-  check('the buttons say what they do: Back up / Restore', labels.exp === 'Back up' && labels.imp === 'Restore', JSON.stringify(labels));
+  check('the buttons say what they do: Back up / Restore', /^Back up/.test(labels.exp) && /^Restore/.test(labels.imp), JSON.stringify(labels));
   check('the ledger says there has never been a backup', /Never backed up/.test(labels.note), labels.note);
 
+  await p.click('#navMenuBtn');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnExport')]);
   const tmp = path.join(os.tmpdir(), 'ast-backup-test-' + process.pid + '.json');
   await dl.saveAs(tmp);

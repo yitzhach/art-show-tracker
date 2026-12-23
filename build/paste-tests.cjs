@@ -127,17 +127,19 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
   await p.waitForTimeout(400);
 
   /* The empty ledger offers the paste box as a way in. */
-  check('the empty ledger offers "Paste a show\'s page"', await p.isVisible('#emptyPaste'));
+  check('the empty ledger offers "Add a show you found"', await p.isVisible('#emptyPaste'));
   await p.click('#emptyPaste');
   await p.waitForTimeout(200);
-  check('it opens the import on the paste box', await p.isVisible('#impPasteText') &&
+  check('it opens Add a show on the paste box', await p.isVisible('#impPasteText') &&
         await p.evaluate(() => document.activeElement && document.activeElement.id === 'impPasteText'));
   const tab = await p.textContent('#impTabPaste');
   check('the paste tab is not just for one site', !/zapp/i.test(tab), tab);
   const ph = await p.getAttribute('#impPasteText', 'placeholder');
   check('the example text names no real show', !/coconut grove|miami/i.test(ph || ''), ph);
 
+  check('the box for the page\'s link waits until there is text to go with it', !(await p.isVisible('#impLinkFold')));
   await p.fill('#impPasteText', email);
+  await p.click('#impLinkFold > summary');
   await p.fill('#impPasteLink', 'not a link');
   await p.click('#impNext');
   await p.waitForTimeout(200);
@@ -219,21 +221,27 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
         /looked like a show/.test(await p.textContent('#impParseNote')));
 
   /* Only a link: nothing opens web pages, so ask for the page's text (Art-Talk-Back D-186). */
-  await p.fill('#impPasteLink', '');
-  await p.fill('#impPasteText', 'https://www.zapplication.org/event-info.php?ID=14704');
+  const opened = [];
+  await p.route('**/page', r => { opened.push(JSON.parse(r.request().postData()).url); r.fulfill({ status: 422, json: { error: { code: 'unreadable', message: 'The site took too long to answer.' } } }); });
+  const clearLink = () => p.evaluate(() => { document.querySelector('#impPasteLink').value = ''; });
+  await clearLink();
+  await p.fill('#impPasteText', 'https://www.zapplication.org/event-info.php?ID=99999999');
   await p.click('#impNext');
-  await p.waitForTimeout(200);
+  await p.waitForSelector('#impHelp:not([hidden])');
   const linkNote = await p.textContent('#impParseNote');
-  check('a Zapplication link alone asks for the page text, and says why', await p.isVisible('#impStep1') &&
-        /only a link/.test(linkNote) && /Zapplication/.test(linkNote) && /copy its text/i.test(linkNote), linkNote);
-  check('the link moves to the link box', (await p.inputValue('#impPasteLink')).includes('zapplication.org'));
-  await p.fill('#impPasteLink', '');
+  const linkHelp = await p.textContent('#impHelp');
+  check('a Zapplication link says why it is not opened, and what to do instead', await p.isVisible('#impStep1') &&
+        /Zapplication/.test(linkNote) && /screenshot/.test(linkHelp) && /Copy/.test(linkHelp), linkNote + ' / ' + linkHelp);
+  check('and nothing was asked to open it', opened.length === 0, opened.join(' '));
+  check('the link is kept for the show', (await p.inputValue('#impPasteLink')).includes('zapplication.org'));
+  await clearLink();
   await p.fill('#impPasteText', 'https://example.net/artwalk/apply');
   await p.click('#impNext');
-  await p.waitForTimeout(200);
+  await p.waitForSelector('#impHelp:not([hidden])');
   const otherNote = await p.textContent('#impParseNote');
-  check('another link alone asks for the text without naming Zapplication', /only a link/.test(otherNote) && !/Zapplication/.test(otherNote), otherNote);
-  await p.fill('#impPasteLink', '');
+  check('a page that will not open says so, without naming Zapplication', /too long to answer/.test(otherNote) && !/Zapplication/.test(otherNote) &&
+        opened.join() === 'https://example.net/artwalk/apply', otherNote);
+  await clearLink();
 
   /* ---- B3: a page shared to the installed app ------------------------------ */
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tracker', 'manifest.webmanifest'), 'utf8'));
@@ -255,11 +263,11 @@ check('nothing is invented from an empty paste', I.readAny('   \n  ').mode === '
     address: location.search + location.hash,
     saved: JSON.parse(localStorage.getItem('artShowTracker.db') || '{"shows":[]}').shows.length
   }));
-  check('a shared page opens the paste box with its title and link', shareA.open && shareA.text === 'Harbor Days Art Fair' &&
-        shareA.link === 'https://example.org/harbor-days', JSON.stringify(shareA));
-  check('it says plainly that only the title and link came, and how to get the text', /not its text/.test(shareA.note), shareA.note);
+  check('a shared page keeps its link, and opens it to read the show', shareA.open && shareA.link === 'https://example.org/harbor-days' &&
+        opened.includes('https://example.org/harbor-days'), JSON.stringify(shareA) + opened.join());
+  check('when it will not open, it says so', /too long to answer/.test(shareA.note), shareA.note);
   check('the share is taken off the address, so a reload does not share it again', shareA.address === '#x', shareA.address);
-  check('nothing is read or saved from a share until the artist asks', shareA.saved === 0, String(shareA.saved));
+  check('nothing is saved from a share until the artist asks', shareA.saved === 0, String(shareA.saved));
 
   const post = fs.readFileSync(path.join(DIR, 'social-post.txt'), 'utf8');
   await p.goto(ROOT + 'index.html?share_text=' + encodeURIComponent(post) + '&share_url=' + encodeURIComponent('javascript:alert(1)'),

@@ -15,19 +15,24 @@ import { test, expect } from '../../lib/test';
 type State = { page: string; name: string; open: (p: Page) => Promise<unknown>; shown: string; scope?: string; newcomer?: boolean };
 
 const click = (sel: string) => (p: Page) => p.click(sel);
+/* Controls used now and then live in the page menu. */
+const fromMenu = (sel: string) => async (p: Page) => { await p.click('.nav-btn'); await p.click(sel); };
+/* The finer filters and rankings wait behind a button on a phone, a fold on a computer. */
+const ranking = async (p: Page) => { if (await p.isVisible('#btnFind')) await p.click('#btnFind'); await p.click('#rankerBar > summary'); await p.click('#rkNew'); };
 const STATES: State[] = [
   /* A brand-new browser opens on the welcome (plan C1); every other state is
      checked as a visitor who has already been through it. */
   { page: 'index.html', name: 'first-visit welcome', open: async () => {}, shown: '#welcomeModal .modal-card', scope: '#welcomeModal', newcomer: true },
   { page: 'index.html?demo=1', name: 'demo banner', open: async () => {}, shown: '#demoBanner', scope: '#demoBanner' },
   { page: 'index.html', name: 'page menu', open: click('.nav-btn'), shown: '.nav-list', scope: '.nav-menu' },
-  { page: 'index.html', name: 'Add show', open: click('#btnAdd'), shown: '#drawer', scope: '#drawer' },
+  { page: 'index.html', name: 'Add show', open: click('#btnAdd'), shown: '#importModal .modal-card', scope: '#importModal' },
+  { page: 'index.html#add', name: 'type a show in', open: click('#impByHand'), shown: '#drawer', scope: '#drawer' },
   { page: 'index.html', name: 'Account & sync', open: click('#syncPill'), shown: '#settingsDrawer', scope: '#settingsDrawer' },
-  { page: 'index.html', name: 'Import shows', open: click('#btnImportShows'), shown: '#importModal .modal-card', scope: '#importModal' },
-  { page: 'index.html', name: 'Share', open: click('#btnShare'), shown: '#shareModal .modal-card', scope: '#shareModal' },
+  { page: 'index.html', name: 'Import shows', open: fromMenu('#btnImportShows'), shown: '#importModal .modal-card', scope: '#importModal' },
+  { page: 'index.html', name: 'Share', open: fromMenu('#btnShare'), shown: '#shareModal .modal-card', scope: '#shareModal' },
   { page: 'browse.html', name: 'show drawer', open: click('#cards .card .card-name'), shown: '#idrClose', scope: '.idr' },
   { page: 'browse.html', name: 'Add a show', open: click('#btnAddRecord'), shown: '#recDrawer', scope: '#recDrawer' },
-  { page: 'browse.html', name: 'ranking editor', open: click('#rkNew'), shown: '#rkModal .modal-card', scope: '#rkModal' },
+  { page: 'browse.html', name: 'ranking editor', open: ranking, shown: '#rkModal .modal-card', scope: '#rkModal' },
   { page: 'calendar.html', name: 'new event', open: click('#btnNew'), shown: '#evTitle', scope: '.cal-sheet' },
   { page: 'calendar.html#2026-09-05/day', name: 'day view', open: async () => {}, shown: '.cal-day', scope: '.cal-day' },
   { page: 'expenses.html', name: 'Add expense', open: click('#expAdd'), shown: '#exModal .modal-card', scope: '#exModal' },

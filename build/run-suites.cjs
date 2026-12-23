@@ -15,7 +15,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const ALL = ['browser', 'ledger-view', 'calendar', 'pipeline', 'ranker', 'expense',
              'jury', 'contacts', 'route', 'pwa', 'studio', 'assistant', 'backup', 'identity',
-             'first-run', 'paste', 'freshness', 'welcome', 'labs', 'demo', 'public', 'send'];
+             'first-run', 'paste', 'freshness', 'welcome', 'labs', 'demo', 'public', 'send', 'phone', 'add'];
 const only = process.argv.slice(2);
 const suites = only.length ? ALL.filter(s => only.includes(s)) : ALL;
 
@@ -38,6 +38,11 @@ function up() {
     console.log('\n=== ' + s + '-tests.cjs');
     const r = spawnSync('node', [path.join('build', s + '-tests.cjs')], { cwd: ROOT, stdio: 'inherit' });
     if (r.status !== 0) failed.push(s);
+  }
+  if (!only.length || only.includes('page')) {
+    console.log('\n=== page-tests.mjs');
+    const r = spawnSync('node', [path.join('build', 'page-tests.mjs')], { cwd: ROOT, stdio: 'inherit' });
+    if (r.status !== 0) failed.push('page');
   }
   if (!only.length) {
     console.log('\n=== build_fit_data.py --selftest');

@@ -46,8 +46,12 @@ function check(name, ok, detail) {
   const shell = JSON.parse(sw.match(/var SHELL = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
   // `_headers` is read by Cloudflare and never served, so it is not a file a page can need.
   const files = fs.readdirSync(DIR).filter(f => f !== 'sw.js' && !f.startsWith('.') && !f.startsWith('_'));
-  const missing = files.filter(f => !shell.includes(f));
+  // vendor/ holds libraries: the map's is in the shell, the file readers are kept on first use.
+  const missing = files.filter(f => f !== 'vendor' && !shell.includes(f));
   check('the worker caches every file in tracker/', !missing.length, missing.join(', '));
+  check('the map library is cached too, and the big file readers wait until first used',
+        shell.includes('vendor/leaflet/leaflet.js') && shell.includes('vendor/leaflet/leaflet.css') &&
+        !shell.some(f => /tesseract|pdfjs/.test(f)) && /var KEEP = .*tesseract\|pdfjs/.test(sw));
   const hdr = fs.readFileSync(path.join(DIR, '_headers'), 'utf8');
   check('every static file is sent with the basic security headers',
         /^\/\*\n(  .+\n)*  X-Content-Type-Options: nosniff/m.test(hdr) && /X-Frame-Options: SAMEORIGIN/.test(hdr) &&

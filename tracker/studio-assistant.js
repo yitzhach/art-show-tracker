@@ -271,8 +271,9 @@
     '.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}',
     '.chip button{font:inherit;font-size:16px;line-height:1;border:none;background:none;color:inherit;cursor:pointer;padding:2px 6px}',
     '.note[hidden]{display:none}',
-    /* Phones: the pill shrinks to a round icon, so it covers less of the page. */
-    '@media (max-width:700px){.launch{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}.launch span{display:none}.launch svg{display:block}}'
+    /* Phones: the header's Assistant button is the one door, so nothing floats over the page or its tab bar. */
+    '@media (max-width:700px){:host(.has-top) .launch{display:none!important}',
+    '.launch{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}.launch span{display:none}.launch svg{display:block}}'
   ].join('');
 
   /* The header's door to the panel, in the page's own .header-actions (styled here, not in app.css). */
@@ -293,8 +294,9 @@
   /** Where a new panel opens: bottom left on a computer; on a phone the lower half. */
   function defaultPlace(vw, vh) {
     if (vw <= 600) {
-      var ph = Math.round(Math.min(vh * 0.5, 460));
-      return { x: 8, y: vh - ph - 72, w: vw - 16, h: ph, min: false };
+      // Above the tab bar and the home indicator.
+      var ph = Math.round(Math.min(vh * 0.6, 520));
+      return { x: 8, y: vh - ph - 100, w: vw - 16, h: ph, min: false };
     }
     var w = Math.min(420, vw - 32), h = Math.round(Math.min(vh * 0.7, 640));
     return { x: 16, y: vh - h - 72, w: w, h: h, min: false };
@@ -499,6 +501,20 @@
     this.drag(grip, function (s, dx, dy) { return { x: s.x, y: s.y, w: s.w + dx, h: s.h + dy, min: s.min }; });
     header.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) self.shrink(); });
     window.addEventListener('resize', function () { if (!self.panel.hidden) self.place(self.where); });
+    // The iPhone keyboard covers the page without resizing the window; only the visual viewport shrinks.
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) {
+      window.visualViewport.addEventListener(t, function () { if (!self.panel.hidden) self.aboveKeyboard(); });
+    });
+    /* "Add a show" hands a link, text or files over (import-ui.js): they wait in the box until the artist sends them. */
+    window.ASTAsk = {
+      ready: function () { return !self.hidden; },
+      open: function (what) {
+        self.toggle(true);
+        if (self.where.min) self.shrink(false);
+        if (what && what.text) self.fill(what.text);
+        if (what && what.files && what.files.length) self.attach(what.files);
+      }
+    };
     // Keys typed in the panel stay in it. Retargeted to <studio-assistant>, they
     // reached the pages' own shortcuts as if typed on the page: "n" on the
     // ledger opened a new show, and t/m/d/y and the arrows moved the calendar.
@@ -719,6 +735,7 @@
       this.top.insertAdjacentHTML('afterbegin', ICON);
       this.top.addEventListener('click', function () { self.toggle(); });
       host.appendChild(this.top);
+      this.classList.add('has-top');
     }
     this.top.hidden = this.hidden;
   };
@@ -729,10 +746,20 @@
     this.where = clampPlace(v || readPlace() || defaultPlace(vw, vh), vw, vh);
     var p = this.where, st = this.panel.style;
     st.left = p.x + 'px'; st.top = p.y + 'px'; st.width = p.w + 'px'; st.height = p.h + 'px';
+    this.aboveKeyboard();
     this.panel.classList.toggle('min', p.min);
     this.shrinkBtn.textContent = p.min ? '▢' : '–';
     this.shrinkBtn.setAttribute('aria-label', p.min ? 'Open the assistant out again' : 'Shrink the assistant to its title bar');
     this.shrinkBtn.title = p.min ? 'Open out' : 'Shrink';
+  };
+
+  /** While an on-screen keyboard is up, the panel fills what is left of the screen; it goes back after. */
+  Panel.prototype.aboveKeyboard = function () {
+    var v = window.visualViewport, p = this.where, st = this.panel.style;
+    if (!v || !p || p.min || window.innerWidth > 700) return;
+    var up = v.scale < 1.05 && window.innerHeight - v.height > 120;
+    st.top = (up ? Math.round(v.offsetTop + 4) : p.y) + 'px';
+    st.height = (up ? Math.round(v.height - 8) : p.h) + 'px';
   };
 
   /** Shrinks the panel to its title bar, or opens it out again; remembered. */
