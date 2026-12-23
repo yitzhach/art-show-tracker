@@ -6,14 +6,17 @@
    artist's own browser, on the artist's tap: it takes the page's visible text
    (or the part the artist selected), its title and its address, and opens
    this app's ledger with them in the address's #fragment. The ledger opens
-   Import shows on that text and reads it, and nothing is saved before the
-   artist presses Import. Nothing on this site ever fetches or frames the
+   Add a show on that text and reads it, and nothing is saved before the
+   artist adds it. Nothing on this site ever fetches or frames the
    show's page (Zapplication's terms forbid automated access; see
    docs/audit-2026-11.md), and a #fragment is never sent to any server.
 
    The text also goes to the clipboard where the browser allows it, because
    an iPhone keeps a home-screen app's storage apart from Safari's: there the
-   artist opens the app and pastes it into Import shows.
+   artist opens the app and pastes it into Add a show.
+
+   shortcut(page) is the same thing as a step in an iPhone Shortcut, so it
+   can be run from Safari's Share button.
 
    source(page) is the bookmark's address, for the ledger beside the page
    given (the live site serves the ledger at /index.html, a local copy at
@@ -37,6 +40,20 @@
       '})();';
   }
 
+  /* The same, as the "Run JavaScript on Web Page" step of an iPhone Shortcut
+     run from Safari's Share button. A Shortcut hands its answer to the next
+     step ("Open URLs") through completion(), and must always call it. */
+  function shortcut(page) {
+    var home = new URL('index.html', String(page || '')).href;
+    return 'var x = "", t = "", u = "";\n' +
+      'try {\n' +
+      '  var g = String(getSelection());\n' +
+      '  x = (g.length > 40 ? g : document.body.innerText).replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, 8000);\n' +
+      '  t = document.title; u = location.href;\n' +
+      '} catch (e) {}\n' +
+      'completion(' + JSON.stringify(home + '#send=') + ' + encodeURIComponent(JSON.stringify({ v: 1, t: t, u: u, x: x })));';
+  }
+
   /* '#send=…' to { title, url, text }, or null when it is not one of ours. */
   function decode(hash) {
     var m = /^#send=(.+)$/.exec(String(hash || ''));
@@ -52,5 +69,5 @@
     };
   }
 
-  root.ASTSendButton = { source: source, decode: decode, MAX_TEXT: MAX_TEXT };
+  root.ASTSendButton = { source: source, shortcut: shortcut, decode: decode, MAX_TEXT: MAX_TEXT };
 })(typeof window !== 'undefined' ? window : this);

@@ -1160,6 +1160,7 @@ html.map-open, html.map-open body { overflow:hidden; }
 
 .row-info { justify-self:center; }
 .row-eye { align-self:stretch; }
+a.btn { text-decoration:none; }
 a.btn-mini { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
 
 /* ---- All shows: your own rankings wait behind one line ------------------- */
@@ -1186,6 +1187,12 @@ a.btn-mini { display:inline-flex; align-items:center; justify-content:center; te
   body:not(.find-open) .profilebar, body:not(.find-open) .rankerbar { display:none; }
   body:not(.find-open) .filters > .f-block:not(.f-main) { display:none; }
   .filters .f-main { margin-bottom:0; }
+  .filters .f-main + .f-main { margin-top:10px; }
+  .filters .f-main .label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .card .card-stars.is-unrated { display:none; }   /* rate it in Details */
+  .card .card-acts { flex:1 1 auto; }
+  .card .card-acts .btn-mini, .card .card-acts .added-tag { flex:1 1 0; min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+  .card .card-acts .add { order:-1; border-color:var(--accent); color:var(--accent); }
   .filters { padding:12px 16px !important; }
   .filters #fQuick { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .filters #fQuick .chip { flex:0 0 auto; min-height:40px; }
@@ -1221,3 +1228,5 @@ a.btn-mini { display:inline-flex; align-items:center; justify-content:center; te
   .rev-one-row .rev-input { max-width:none; min-height:44px; }
   #importModal .rev-scroll:has(> .rev-one) { border:none; }
 }
+
+.card-intel:empty { display:none; }

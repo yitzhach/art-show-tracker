@@ -97,6 +97,16 @@ fully without any of them, and from `file://` the studio is off entirely.
   or results list (`readAny`), or a CSV. DOM-free reader; nothing is saved
   before review. Its contract is `build/fixtures/paste/` — check a change
   against those raw texts, never by reading the code.
+- `reader.js` (`ASTReader`) — turns a link, picture or PDF into text for the
+  Import window. Pictures and PDFs are read on the device (`tracker/vendor/`);
+  a link goes to this app's own `POST /page`.
+- `app-worker.js` — serves `tracker/`, forwards `/v1/*` and `/assistant/*`, and
+  answers `POST /page`: opens one public page, stores nothing. `page-reader.js`
+  is generated in Art-Talk-Back (`pnpm --filter @studio/sdk bundle:page-reader`,
+  its D-188); never edit it by hand. Application sites whose terms forbid
+  automated access are never opened.
+- `send.html` / `send-button.js` — "Add from anywhere": the iPhone Share-button
+  Shortcut and the bookmark, which pass a page's text on the artist's own device.
 - `ranker.js` — saved named rankings; compiles to a fit profile, never scores.
   Owns import validation, which is untrusted input.
 - `expenses.js` / `expenses.html` — the expense log, landed cost, break-even,
@@ -112,7 +122,8 @@ fully without any of them, and from `file://` the studio is off entirely.
   legs are judged only against the artist's own daily limit.
 - `nav.js` — the one page menu, mounted into `.header-actions` on every page;
   also "Account & sync" (→ `index.html#account`) and, signed in, "Sync now".
-  Add a page here and nowhere else.
+  Add a page here and nowhere else. On a phone it also draws the tab bar, and
+  moves any header button marked `data-menu` into the menu.
 - `welcome.js` — the first-visit welcome (plan C1): two questions, then the
   catalogue. Only for a browser with no shows, no sign-in, no saved answers.
 - Demo and labs (plan C5, C6) — the inline scripts at the top of each page's
@@ -176,6 +187,9 @@ node build/welcome-tests.cjs                # first visit: welcome, its two ques
 node build/labs-tests.cjs                   # unfinished things hidden unless ?labs=1
 node build/demo-tests.cjs                   # ?demo=1: sample season, real data untouched, no sign-in
 node build/public-tests.cjs                 # privacy/terms drafts, meta and link-preview tags
+node build/phone-tests.cjs                  # iPhone size: tab bar, full-screen map, folds, no sideways scroll
+node build/add-tests.cjs                    # Add a show: link, screenshot, PDF, clipboard, updates
+node build/page-tests.mjs                   # POST /page; pure node, no server
 node build/run-suites.cjs                   # all of the above + pwa + studio
 npm ci --prefix qa && npm --prefix qa test  # page audit + qa specs → qa/results/audit.json
 qa/browse open <url>                        # read and drive a page as text (Playwright CLI)
@@ -207,6 +221,8 @@ is deployed by Art-Talk-Back's "Deploy staging" workflow.
   folder holding `chromium_headless_shell-1194/chrome-linux/headless_shell` as
   a link to the installed headless shell under `/opt/pw-browsers`, and run with
   `PLAYWRIGHT_BROWSERS_PATH=<that folder>`. CI installs the pinned one itself.
+- iPhone Safari has no Fullscreen API for a page element. The full-screen map
+  is a fixed sheet (`setSheet`), never `requestFullscreen`.
 - Text inputs are 16px on phones. Under that, iOS zooms in on focus and never
   zooms back out.
 

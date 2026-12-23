@@ -19,7 +19,7 @@ at a checkpoint or at something on "Still Isaac's".
 |---|---|---|
 | A | Safe for anyone, no account needed | **done 2026-11-23** — A1 to A5 shipped, A6 mostly (two small items in "Pick up here"). Checkpoint 1 done 2026-11-14 |
 | B | Add a show from anywhere | **done 2026-11-23** — B1 to B4 shipped, B5 designed (`docs/offer-back-design.md`) |
-| C | Demo-ready | **in progress** — C1, C5, C6, C7 built 2026-12-21 (branch `claude/youthful-planck-kshcg3`, waiting on Isaac's merge); C2 started; C3, C4 open |
+| C | Demo-ready | **in progress** — C1, C5, C6, C7 merged; C2 built 2026-12-23 (branch `claude/epic-ptolemy-j095tp`, waiting on Isaac); C3, C4 open |
 | D | Accounts, backup and sync | not started — opens with checkpoint 3 |
 | E | Sharing and the common catalogue | not started |
 | F | Paid tier | not started |
@@ -30,7 +30,27 @@ same pull request as the work.
 
 ---
 
-## Pick up here (written 2026-12-21)
+## Pick up here (written 2026-12-23)
+
+**C2 (phone first) and a rebuilt "Add a show", on branch
+`claude/epic-ptolemy-j095tp`, not merged: Isaac tests first.** It contains the
+"Send to tracker" fix from pull request 32.
+
+- Phone: a tab bar on every page, a one-line header, occasional tools in the
+  menu, the catalogue's settings behind Filters, the edit form's extras folded,
+  and a full-screen map that does not need the Fullscreen API (iPhone Safari
+  has none). `build/phone-tests.cjs`.
+- Add a show: one window takes a link, a screenshot, a photo, a PDF, copied
+  text or typing. No account needed. `build/add-tests.cjs`,
+  `build/page-tests.mjs`.
+- From another page, such as Zapplication: an iPhone Share-button Shortcut the
+  artist sets up once (`send.html`). **Not yet tried on a real iPhone.**
+- Fixed: updating a show through the Import window blanked the fields the new
+  text did not mention, and dropped its sales figure.
+
+**Next:** C3, then C4, then Gate C on a phone → checkpoint 2.
+
+## Earlier (written 2026-12-21)
 
 **Phase C, four of seven built, on branch `claude/youthful-planck-kshcg3`
 (art-show-tracker and Art-Talk-Back), not yet merged: Isaac reviews first.**
@@ -374,6 +394,8 @@ Done so far:
 
 - C1, C5, C6, C7 built 2026-12-21 on branch `claude/youthful-planck-kshcg3`
   (see "Pick up here"); move this line to "shipped" with the merge date.
+- C2 built 2026-12-23 on branch `claude/epic-ptolemy-j095tp` (see "Pick up
+  here"); move this line to "shipped" with the merge date.
 - C2, part: the catalogue states one count, one way. The header's separate
   "237 shows" is gone (it also cost header room on a phone); the line above
   the list reads "Showing 135 of 240 shows (237 in the catalogue, 3 added by

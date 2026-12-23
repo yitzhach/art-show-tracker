@@ -113,11 +113,15 @@ window.ASTStudio = (function () {
     var m = rec.meta || {};
     var status = m.trackerStatus && TO_PLATFORM[m.trackerStatus] === rec.status
       ? m.trackerStatus : (FROM_PLATFORM[rec.status] || 'interested');
+    /* The assistant and other apps may write the place as one: "Naples, FL". */
+    var city = textBack(m, 'city', rec.city), state = nullToBlank(m.state);
+    var both = !state && /^(.+?),\s*([A-Z]{2})$/.exec(city);
+    if (both) { city = both[1]; state = both[2]; }
     return A.makeShow({
       id: m.trackerId || rec.id,
       name: m.nameMissing && rec.name === NO_NAME ? '' : textBack(m, 'name', rec.name),
-      city: textBack(m, 'city', rec.city),
-      state: nullToBlank(m.state),
+      city: city,
+      state: state,
       lat: m.lat, lng: m.lng,
       startDate: rec.startsOn || nullToBlank(m.startDateRaw),
       endDate: rec.endsOn || nullToBlank(m.endDateRaw),

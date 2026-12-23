@@ -274,9 +274,7 @@ window.ASTReader = (function () {
       var x = it.transform[4], y = it.transform[5];
       var row = rows.filter(function (r) { return Math.abs(r.y - y) < 3; })[0];
       if (!row) { row = { y: y, bits: [] }; rows.push(row); }
-      /* Some fonts store a hyphen as a private symbol: "6/5/27 \uE088 6/6/27". */
-      var str = it.str.replace(/\u00AD/g, '-').replace(/([0-9a-z]\s*)[\uE000-\uF8FF](?=\s*[0-9a-z])/gi, '$1-').replace(/[\uE000-\uF8FF]/g, ' ');
-      row.bits.push({ x: x, end: x + (it.width || 0), s: str });
+      row.bits.push({ x: x, end: x + (it.width || 0), s: it.str });
     });
     rows.sort(function (a, b) { return b.y - a.y; });
     return rows.map(function (r) {
@@ -284,7 +282,10 @@ window.ASTReader = (function () {
       return r.bits.reduce(function (s, b, i) {
         var gap = i ? b.x - r.bits[i - 1].end : 0;
         return s + (i && gap > 1 && !/\s$/.test(s) ? ' ' : '') + b.s;
-      }, '').replace(/\s+/g, ' ').trim();
+      }, '')
+        /* Some fonts store a hyphen as a private symbol: "6/5/27 \uE088 6/6/27". */
+        .replace(/\u00AD/g, '-').replace(/([0-9a-z]\s*)[\uE000-\uF8FF](?=\s*[0-9a-z])/gi, '$1-').replace(/[\uE000-\uF8FF]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
     }).filter(Boolean).join('\n');
   }
 
