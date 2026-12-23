@@ -52,7 +52,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
     rows: document.querySelectorAll('.show-row').length,
     box: !!document.querySelector('#emptyStart'),
     browse: !!document.querySelector('#emptyStart a[href="browse.html"]'),
-    add: !!document.querySelector('#emptyAdd'),
+    add: !!document.querySelector('#emptyPaste'),
     sample: !!document.querySelector('#emptySample'),
     note: document.querySelector('#sampleNote').hidden
   }));

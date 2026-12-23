@@ -42,6 +42,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
     out.pro = (await visible('#expPro'))[0];
     await p.goto(ROOT + 'calendar.html', { waitUntil: 'load' });
     await p.waitForTimeout(300);
+    await p.click('#navMenuBtn');
     await p.click('#btnConnect');
     await p.waitForTimeout(200);
     out.connect = await p.evaluate(() => [...document.querySelectorAll('.cal-sheet button')].filter(x => x.offsetParent).map(x => x.textContent.trim()));

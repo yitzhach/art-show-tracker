@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Theme, before first paint. Same snippet as the other pages: Theme.init()
      in core.js runs after the body is painted, which flashes white on every
      navigation for anyone in dark mode. Inline on purpose — an external file
@@ -62,12 +62,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=764b9523">
-<link rel="stylesheet" href="intel.css?v=764b9523">
-<link rel="stylesheet" href="calendar.css?v=764b9523">
+<link rel="stylesheet" href="app.css?v=82e4f6e8">
+<link rel="stylesheet" href="intel.css?v=82e4f6e8">
+<link rel="stylesheet" href="calendar.css?v=82e4f6e8">
 <!-- Installable app (PWA): manifest, icons, and pwa.js registers sw.js. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show Ledger">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -78,8 +81,8 @@
     <span class="sub">your season, and what it collides with</span>
   </div>
   <div class="header-actions">
-    <button class="btn btn-quiet" id="btnConnect" type="button">Connect</button>
-    <button class="btn btn-quiet" id="btnExport" type="button">Export .ics</button>
+    <button class="btn btn-quiet" id="btnConnect" type="button" data-menu title="Bring in another calendar">Connect</button>
+    <button class="btn btn-quiet" id="btnExport" type="button" data-menu title="A calendar file for Apple, Google or Outlook">Export .ics</button>
     <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
            stroke-linecap="round" id="iconSun">
@@ -91,9 +94,7 @@
         <path d="M16.5 11.8A6.9 6.9 0 0 1 8.2 3.5a6.9 6.9 0 1 0 8.3 8.3z"/>
       </svg>
     </button>
-    <button class="btn btn-primary" id="btnNew" type="button">+ New</button>
-    <a class="btn btn-quiet" href="browse.html">All shows</a>
-    <a class="btn btn-quiet" href="index.html">Show Ledger</a>
+    <button class="btn btn-primary phone-keep" id="btnNew" type="button">+ New</button>
   </div>
 </header>
 
@@ -126,23 +127,23 @@
   <p class="build-stamp" id="buildStamp"></p>
 </div>
 
-<script src="core.js?v=764b9523"></script>
-<script src="pwa.js?v=764b9523"></script>
-<script src="studio-sdk.js?v=764b9523"></script>
-<script src="studio-store.js?v=764b9523"></script>
-<script src="studio-ui.js?v=764b9523"></script>
-<script src="studio-assistant.js?v=764b9523"></script>
-<script src="nav.js?v=764b9523"></script>
-<script src="version.js?v=764b9523"></script>
-<script src="fit.js?v=764b9523"></script>
-<script src="intel.js?v=764b9523"></script>
-<script src="members.js?v=764b9523"></script>
-<script src="weather.js?v=764b9523"></script>
-<script src="salestax.js?v=764b9523"></script>
-<script src="intel-ui.js?v=764b9523"></script>
-<script src="catalogue.js?v=764b9523"></script>
-<script src="calendar.js?v=764b9523"></script>
-<script src="store-supabase.js?v=764b9523"></script>
+<script src="core.js?v=82e4f6e8"></script>
+<script src="pwa.js?v=82e4f6e8"></script>
+<script src="studio-sdk.js?v=82e4f6e8"></script>
+<script src="studio-store.js?v=82e4f6e8"></script>
+<script src="studio-ui.js?v=82e4f6e8"></script>
+<script src="studio-assistant.js?v=82e4f6e8"></script>
+<script src="nav.js?v=82e4f6e8"></script>
+<script src="version.js?v=82e4f6e8"></script>
+<script src="fit.js?v=82e4f6e8"></script>
+<script src="intel.js?v=82e4f6e8"></script>
+<script src="members.js?v=82e4f6e8"></script>
+<script src="weather.js?v=82e4f6e8"></script>
+<script src="salestax.js?v=82e4f6e8"></script>
+<script src="intel-ui.js?v=82e4f6e8"></script>
+<script src="catalogue.js?v=82e4f6e8"></script>
+<script src="calendar.js?v=82e4f6e8"></script>
+<script src="store-supabase.js?v=82e4f6e8"></script>
 <script type="module">
 /* ==========================================================================
    CALENDAR — the page

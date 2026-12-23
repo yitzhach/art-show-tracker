@@ -68,6 +68,10 @@ function check(name, ok, detail) {
     // Another app moved the show on: the platform's status wins over a stale tracker word.
     out.moved = M.showFromPlatform({ id: 's', name: 'x', status: 'accepted', meta: { trackerStatus: 'waitlist' } }).status;
 
+    // The assistant wrote the place as one: the state is not lost inside the city.
+    const as1 = M.showFromPlatform({ id: 's', name: 'x', status: 'planned', city: 'Naples, FL', meta: {} });
+    out.place = [as1.city, as1.state];
+
     const long = 'n'.repeat(6000);
     const lp = M.showToPlatform(A.makeShow({ id: 'l', name: 'x', notes: long, startDate: '2027-2-6', boothFee: -5 }), 'l');
     out.long = { col: lp.notes.length, meta: lp.meta.notesFull.length, start: lp.startsOn, raw: lp.meta.startDateRaw, fee: lp.feeCents, neg: lp.meta.boothFeeCentsNegative };
@@ -117,6 +121,7 @@ function check(name, ok, detail) {
   check('every tracker status survives the round trip', r.statuses.every(s => s[0] === s[2]), JSON.stringify(r.statuses));
   check('waitlist and not-applying map to the nearest studio status',
         JSON.stringify(r.statuses.filter(s => s[0] === 'waitlist' || s[0] === 'not_applying').map(s => s[1])) === '["applied","cancelled"]');
+  check('a state written inside the city is read as the state', JSON.stringify(r.place) === '["Naples","FL"]', JSON.stringify(r.place));
   check('a status another app changed wins over a stale tracker word', r.moved === 'accepted', r.moved);
   check('text too long for its column is kept whole in meta', r.long.col === 5000 && r.long.meta === 6000 && r.longBack.notes === 6000);
   check('a date that is not YYYY-MM-DD is kept as written, not dropped or guessed',

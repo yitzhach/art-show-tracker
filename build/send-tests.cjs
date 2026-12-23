@@ -28,12 +28,25 @@ const ZAPP = fs.readFileSync(path.join(__dirname, 'fixtures', 'paste', 'zapp-lis
 
 // ---- part 1 ----------------------------------------------------------------
 console.log('\n-- the bookmark and what it sends');
-const code = S.source('http://127.0.0.1:8765/');
+const code = S.source(ROOT + 'send.html');
 check('the bookmark is a javascript: address for this site\'s ledger',
       code.startsWith('javascript:') && code.indexOf('http://127.0.0.1:8765/tracker/index.html') !== -1);
+const live = S.source('https://art-show-tracker.example.dev/send.html?v=1');
+check('on the live site (ledger served at the root) it opens /index.html, not /tracker/index.html',
+      live.indexOf('"https://art-show-tracker.example.dev/index.html"') !== -1 && live.indexOf('/tracker/') === -1, live.slice(0, 120));
 check('it has no % or # in it (browsers decode or cut those in a bookmark)', !/[%#]/.test(code));
 check('it is short enough to paste into a bookmark', code.length < 800, String(code.length));
 check('it is valid JavaScript', (() => { try { new Function(code.slice('javascript:'.length)); return true; } catch (e) { return false; } })());
+/* The Shortcut's step, run as the iPhone runs it: page in, completion() out. */
+const step = S.shortcut('https://art-show-tracker.example.dev/send.html');
+const run = (document) => { let out; new Function('getSelection', 'document', 'location', 'completion', step)(
+  () => '', document, { href: 'https://www.zapplication.org/event-info.php?ID=1' }, v => { out = v; }); return out; };
+const handed = run({ title: 'Lantern Bay', body: { innerText: 'Lantern Bay Fine Art Fair\n\n\n\nMay 1-2, 2027' } }) || '';
+const got = S.decode(handed.slice(handed.indexOf('#')));
+check('the iPhone Shortcut\'s code hands back this ledger\'s address with the page in it',
+      handed.startsWith('https://art-show-tracker.example.dev/index.html#send=') && got && got.title === 'Lantern Bay' &&
+      got.text === 'Lantern Bay Fine Art Fair\n\nMay 1-2, 2027' && /ID=1$/.test(got.url), JSON.stringify(got));
+check('it always answers, even on a page it cannot read, or the Shortcut would hang', /^https:.*#send=/.test(run(null) || ''));
 const pack = o => '#send=' + encodeURIComponent(JSON.stringify(o));
 const back = S.decode(pack({ v: 1, t: 'Lantern Bay', u: 'https://www.zapplication.org/event-info.php?ID=1', x: 'Lantern Bay Fine Art Fair' }));
 check('what it sends reads back as title, link and text', back && back.title === 'Lantern Bay' &&
@@ -69,7 +82,7 @@ check('the text is capped', S.decode(pack({ x: 'a'.repeat(S.MAX_TEXT + 50) })).t
       '</body>' });
   });
   ctx.on('page', pg => pg.on('pageerror', e => errs.push(e.message)));
-  const bookmark = S.source('http://127.0.0.1:8765').slice('javascript:'.length);
+  const bookmark = S.source(ROOT + 'send.html').slice('javascript:'.length);
 
   async function tap(page) {
     const popupP = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
@@ -122,7 +135,7 @@ check('the text is capped', S.decode(pack({ x: 'a'.repeat(S.MAX_TEXT + 50) })).t
   const setup = await ctx.newPage();
   await setup.goto(ROOT + 'send.html', { waitUntil: 'load' });
   const href = await setup.getAttribute('#sendLink', 'href');
-  check('the button on the page is the bookmark for this site', href === S.source('http://127.0.0.1:8765'), href && href.slice(0, 80));
+  check('the button on the page is the bookmark for this site', href === S.source(ROOT + 'send.html'), href && href.slice(0, 80));
   check('the code box holds the same code', (await setup.inputValue('#sendCode')) === href);
   await setup.click('#sendLink');
   await setup.waitForTimeout(200);
@@ -133,6 +146,9 @@ check('the text is capped', S.decode(pack({ x: 'a'.repeat(S.MAX_TEXT + 50) })).t
   await setup.waitForTimeout(200);
   check('Copy says it copied', /Copied/.test(await setup.textContent('#sendCopied')), await setup.textContent('#sendCopied'));
   check('it gives iPhone steps and computer steps', /On iPhone/.test(await setup.textContent('main')) && /On a computer/.test(await setup.textContent('main')));
+  await setup.click('#shortCopy');
+  await setup.waitForTimeout(200);
+  check('the Shortcut\'s code copies, and is this site\'s', await setup.evaluate(() => navigator.clipboard.readText()) === S.shortcut(ROOT + 'send.html'));
   check('the setup page has the menu and the version stamp', await setup.evaluate(() => !!document.querySelector('#buildStamp')));
 
   const idx = await ctx.newPage();

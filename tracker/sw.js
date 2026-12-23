@@ -30,12 +30,20 @@ var SHELL = [
   'import-ui.js', 'import.js', 'intel-ui.js', 'intel.js', 'jury.js', 'map.js',
   'members.js', 'nav.js', 'pipeline.js', 'plan.js', 'pwa.js', 'ranker.js', 'route.js',
   'sales.js', 'salestax.js', 'share-ui.js', 'share.js', 'store-supabase.js', 'studio-sdk.js',
-  'send-button.js', 'studio-assistant.js', 'studio-store.js', 'studio-ui.js',
+  'reader.js', 'send-button.js', 'studio-assistant.js', 'studio-store.js', 'studio-ui.js',
   'version.js', 'weather.js', 'welcome.js',
   'catalogue.json', 'fit-data.json', 'version.json',
   'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png',
-  'icon-maskable-512.png', 'apple-touch-icon.png'
+  'icon-maskable-512.png', 'apple-touch-icon.png',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'
 ];
+
+/* vendor/tesseract and vendor/pdfjs read pictures and PDFs (reader.js). They
+   are several megabytes, so they are not fetched until first used; after that
+   the copy below keeps them, and they are served from it first: the files never
+   change without a new folder of them, and re-fetching them on every screenshot
+   would cost a phone its data. */
+var KEEP = /\/vendor\/(tesseract|pdfjs)\//;
 
 function key(url) {
   var u = new URL(url);
@@ -66,6 +74,18 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/v1/') === 0) return;
+
+  if (KEEP.test(url.pathname)) {
+    event.respondWith(caches.open(CACHE).then(function (cache) {
+      return cache.match(key(req.url)).then(function (hit) {
+        return hit || fetch(req).then(function (res) {
+          if (res.ok && res.type === 'basic' && !res.redirected) cache.put(key(req.url), res.clone());
+          return res;
+        });
+      });
+    }));
+    return;
+  }
 
   event.respondWith(caches.open(CACHE).then(function (cache) {
     var cached = cache.match(key(req.url));

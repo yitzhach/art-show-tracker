@@ -245,9 +245,9 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
   const doors = await page.evaluate(() => {
     const l = document.querySelector('studio-assistant').shadowRoot.querySelector('.launch').getBoundingClientRect();
     const t = document.querySelector('.header-actions .assistant-top');
-    return { round: Math.round(l.width) === 44 && Math.round(l.height) === 44, top: !!t && !t.hidden && t.getBoundingClientRect().width > 0 };
+    return { floating: l.width > 0, top: !!t && !t.hidden && t.getBoundingClientRect().width > 0 };
   });
-  check('on a phone the floating button is a 44px round icon, and the header has an icon too', doors.round && doors.top, JSON.stringify(doors));
+  check('on a phone the header button is the one door: nothing floats over the page or the tab bar', !doors.floating && doors.top, JSON.stringify(doors));
   check('Send is on screen', phone.sendVisible);
   check('the box is 16px, so iOS does not zoom in', phone.font >= 16, String(phone.font));
   check('the page never scrolls sideways', !phone.sideways);
@@ -324,7 +324,7 @@ const GONE = { id: '01JCARD000000000000000000C', summary: 'Cancelled thing', det
   console.log('\n-- every page');
   for (const f of ['index', 'browse', 'calendar', 'contacts', 'jury', 'map']) {
     await page.goto(BASE.replace('expenses.html', f + '.html'), { waitUntil: 'load' });
-    check('signed in, the button shows on ' + f + '.html', await page.isVisible('studio-assistant >> .launch'));
+    check('signed in, the button shows on ' + f + '.html', await page.isVisible('.header-actions .assistant-top'));
   }
 
   // ---- keys, the header button, colours, moving it ------------------------------

@@ -41,9 +41,12 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
       check('privacy names Anthropic for the assistant and lists the services the browser talks to',
         /Anthropic/.test(r.text) && ['Google Fonts', 'OpenStreetMap', 'OSRM', 'Open-Meteo', 'Supabase'].every(s => r.text.includes(s)));
     }
-    await p.click('#btnTheme');
+    /* On a phone the theme switch is in the menu, so the header keeps to one line. */
+    await p.click('#navMenuBtn');
+    await p.click('#navTheme');
     check(f + ': the theme button works', await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && !document.getElementById('iconMoon').hidden));
-    await p.click('#btnTheme');
+    if (!(await p.isVisible('#navTheme'))) await p.click('#navMenuBtn');
+    await p.click('#navTheme');
   }
 
   await p.goto(ROOT + 'index.html', { waitUntil: 'load' });

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* Demo mode (plan C5): ?demo=1 runs this tab on its own storage, seeded with
    the invented sample season, so a demo never reads or writes the device's
@@ -61,9 +61,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=764b9523">
+<link rel="stylesheet" href="app.css?v=82e4f6e8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show Ledger">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -74,7 +77,6 @@
     <span class="sub">What is stored, where, and who sees it</span>
   </div>
   <div class="header-actions">
-    <a class="btn btn-quiet" href="index.html">&larr; Back to ledger</a>
     <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
            stroke-linecap="round" id="iconSun">
@@ -121,12 +123,16 @@
 <p>If you give the assistant a link, it opens <strong>that page</strong> (and at most a few pages it links to) from this site's server and reads it. It opens nothing you did not point it to, and it never opens application sites whose terms forbid it (Zapplication, CaFÉ, Juried Art Services, Eventeny, FestivalNet).</p>
 <p>The assistant cannot see your collectors, and it never saves anything without asking you first.</p>
 
+<h3>When you add a show</h3>
+<p><strong>Screenshots, photos and PDFs</strong> you add under <em>Add a show</em> are read on your device. They are not sent anywhere and not kept.</p>
+<p><strong>A link</strong> you paste is sent to this site's server, which opens that one page, hands its text back to you and keeps no copy. The show's website sees a visit from this site's server, not from you. Application sites whose terms forbid it (Zapplication, CaFÉ, Juried Art Services, Eventeny, FestivalNet) are never opened.</p>
+<p><strong>The Share button shortcut and the bookmark</strong> pass a page's text from your browser to this app on your own device. This site's server does not receive it.</p>
+
 <h3>Other services your browser talks to</h3>
 <p>Some features fetch things straight from other services. Like any website, each one sees your device's internet address. What else each receives:</p>
 <ul>
   <li><strong>Google Fonts</strong>: the typeface. Nothing else.</li>
-  <li><strong>cdnjs (Cloudflare)</strong>: the map's code, on the ledger.</li>
-  <li><strong>OpenStreetMap</strong>: map pictures for the area on screen; and, when you add a show by pasting, the town name to find it on the map.</li>
+  <li><strong>OpenStreetMap</strong>: map pictures for the area on screen; and, when you add a show whose town this app does not already know, the town's name, to put it on the map.</li>
   <li><strong>OSRM</strong> (a public route planner): the places of two shows, to measure the drive between them.</li>
   <li><strong>Open-Meteo</strong>: a show's place and dates, for its weather.</li>
   <li><strong>Supabase</strong>, only if you entered your own database's details under Account &amp; sync: your ledger, stored in that database of yours.</li>
@@ -144,13 +150,13 @@
 <p class="exp-foot" id="buildStamp"></p>
 </main>
 
-<script src="core.js?v=764b9523"></script>
-<script src="pwa.js?v=764b9523"></script>
-<script src="studio-sdk.js?v=764b9523"></script>
-<script src="studio-store.js?v=764b9523"></script>
-<script src="studio-ui.js?v=764b9523"></script>
-<script src="nav.js?v=764b9523"></script>
-<script src="version.js?v=764b9523"></script>
+<script src="core.js?v=82e4f6e8"></script>
+<script src="pwa.js?v=82e4f6e8"></script>
+<script src="studio-sdk.js?v=82e4f6e8"></script>
+<script src="studio-store.js?v=82e4f6e8"></script>
+<script src="studio-ui.js?v=82e4f6e8"></script>
+<script src="nav.js?v=82e4f6e8"></script>
+<script src="version.js?v=82e4f6e8"></script>
 <script>
 var T = window.AST.Theme;
 function icons(t) { document.getElementById('iconSun').hidden = t === 'dark'; document.getElementById('iconMoon').hidden = t !== 'dark'; }

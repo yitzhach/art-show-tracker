@@ -1,9 +1,11 @@
 /* ==========================================================================
-   Art Show Tracker — import modal (Phase 4)
+   Art Show Tracker — "Add a show"
 
-   Drives the three-step import: choose a source (pasted text or CSV), map the
-   columns when the source is delimited, then review and commit. All parsing,
-   deduping and geocoding is in tracker/import.js; the markup is in
+   One window for every way a show arrives: a link, pasted words, a screenshot,
+   a photo, a PDF, or a CSV of many. Whatever it was becomes text (reader.js),
+   the text becomes a show (import.js), and the artist checks it before it is
+   saved. A list gets a table to review; a CSV also gets a column step. All
+   parsing, deduping and geocoding is in tracker/import.js; the markup is in
    tracker/index.html. This file is the wiring between them, exactly as
    tracker/map.js is wired by the ledger page.
 
@@ -17,13 +19,15 @@ window.ASTImportUI = (function () {
 
   var A = window.AST;
   var I = window.ASTImport;
+  var R = window.ASTReader;
   var $ = function (sel) { return document.querySelector(sel); };
   var esc = function (s) { return A.esc(s); };
 
   var host = {                        // filled by init()
     getShows: function () { return []; },
     onDone: function () {},
-    toast: function (m) { console.log(m); }
+    toast: function (m) { console.log(m); },
+    typeIn: function () {}
   };
 
   var ui = {
@@ -35,6 +39,9 @@ window.ASTImportUI = (function () {
     fileName: '',
     geoRunning: false,
     geoStop: false,
+    job: 0,                           // the reading in progress; a newer one, or closing, drops it
+    page: null,                       // the last page read from a link, for its other links
+    files: [],                        // the last files given, for the assistant
     lastFocus: null
   };
 
@@ -50,6 +57,11 @@ window.ASTImportUI = (function () {
 
   function paintChrome() {
     var steps = stepsFor();
+    /* One show is two screens; only a list with columns needs a map of where you are. */
+    $('#impSteps').hidden = !ui.table;
+    $('#impTitle').textContent = ui.step === 3
+      ? (ui.rows.length === 1 ? 'Check the details' : 'Check the shows')
+      : (ui.mode === 'csv' || ui.table ? 'Import a list' : 'Add a show');
     $('#impSteps').innerHTML = steps.map(function (n, i) {
       return '<span class="imp-step' + (n === ui.step ? ' is-now' : (steps.indexOf(ui.step) > i ? ' is-done' : '')) +
              '">' + (i + 1) + '. ' + stepTitle(n) + '</span>';
@@ -63,14 +75,17 @@ window.ASTImportUI = (function () {
     $('#impBack').hidden = atFirst;
     $('#impNext').hidden = ui.step === 3;
     $('#impCommit').hidden = ui.step !== 3;
-    $('#impNext').textContent = ui.step === 2 ? 'Preview rows' : 'Read the text';
+    $('#impNext').textContent = ui.step === 2 ? 'Preview rows' : ui.mode === 'csv' ? 'Read the columns' : 'Read it';
     paintCommitLabel();
   }
 
   function paintCommitLabel() {
     var n = ui.rows.filter(function (r) { return r.include; }).length;
     var btn = $('#impCommit');
-    btn.textContent = n === 1 ? 'Import 1 show' : 'Import ' + n + ' shows';
+    var one = ui.rows.length === 1 ? ui.rows[0] : null;
+    btn.textContent = one && one.dupe && one.dupe.id && one.dupe.action === 'update' ? 'Update my ledger'
+      : one ? 'Add to my ledger'
+      : 'Add ' + n + ' show' + (n === 1 ? '' : 's');
     btn.disabled = n === 0 || ui.geoRunning;
   }
 
@@ -79,11 +94,9 @@ window.ASTImportUI = (function () {
      ====================================================================== */
   function setMode(mode) {
     ui.mode = mode;
-    $('#impTabPaste').setAttribute('aria-selected', String(mode === 'paste'));
-    $('#impTabCsv').setAttribute('aria-selected', String(mode === 'csv'));
     $('#impPanePaste').hidden = mode !== 'paste';
     $('#impPaneCsv').hidden = mode !== 'csv';
-    $('#impNext').textContent = mode === 'csv' ? 'Read the columns' : 'Read the text';
+    paintChrome();
   }
 
   function readSource() {
@@ -91,30 +104,58 @@ window.ASTImportUI = (function () {
     return readCSV();
   }
 
+  /* ---- one reading at a time ------------------------------------------ */
+  function busy(on) {
+    ['#impNext', '#impPasteBtn', '#impPhotoBtn'].forEach(function (id) { $(id).disabled = on; });
+    $('#impStep1').setAttribute('aria-busy', String(on));
+  }
+  /** Runs work(say, still); its messages and its end are dropped once the window moves on. */
+  function read(work) {
+    var job = ++ui.job;
+    var still = function () { return job === ui.job; };
+    help('');
+    busy(true);
+    return work(function (msg) { if (still()) note('#impParseNote', msg); }, still)
+      .then(function () { if (still()) busy(false); }, function (err) {
+        if (!still()) return;
+        busy(false);
+        if (!err || !err.code) console.error(err);
+        note('#impParseNote', (err && err.code && err.message) || 'That could not be read.', true);
+        help(err && err.code === 'blocked_site' ? 'blocked' : 'other', ui.page && ui.page.asked);
+      });
+  }
+
   function readPaste() {
     var text = $('#impPasteText').value;
     var link = $('#impPasteLink').value.trim();
-    if (!text.trim()) { note('#impParseNote', 'Paste the text of the show\'s page or email first.', true); return; }
+    help('');
+    if (!text.trim() && link) text = link;
+    if (!text.trim()) { note('#impParseNote', 'Paste a link or some text first, or add a screenshot.', true); return; }
     if (link && !/^https?:\/\/\S+$/i.test(link)) {
       note('#impParseNote', 'The link must be a web address starting with http:// or https:// — or leave it empty.', true);
       return;
     }
-    // Only a link (or several): nothing here opens a web page, so ask for the page's text instead.
-    var words = text.trim().split(/\s+/);
-    if (words.every(function (w) { return /^(https?:\/\/|www\.)\S+$/i.test(w); })) {
-      if (!link && /^https?:\/\//i.test(words[0])) $('#impPasteLink').value = words[0];
-      var zapp = words.some(function (w) { return /(^|[\/.])zapplication\.org([\/?#:]|$)/i.test(w); });
-      note('#impParseNote', 'That is only a link, and this app doesn\'t open web pages' +
-        (zapp ? ' (Zapplication\'s terms don\'t allow apps to read its pages)' : '') +
-        '. Open the page, copy its text (Select All, then Copy) and paste it here. ' +
-        'Signed in to your studio account, you can also send the assistant a screenshot or PDF of the page.', true);
-      return;
-    }
+    var only = R.onlyLink(text);
+    if (only) { readLink(only); return; }
+    ui.page = null;
+    readText(text, link);
+  }
+
+  /* The link box only matters beside pasted words: a link on its own is already one. */
+  function paintLinkFold() {
+    var t = $('#impPasteText').value.trim();
+    $('#impLinkFold').hidden = !$('#impPasteLink').value.trim() && (!t || !!R.onlyLink(t));
+  }
+
+  /** Text, wherever it came from, to the review. False when no show is in it. */
+  function readText(text, link, from) {
     var out = I.readAny(text, { url: link });
     if (out.mode === 'none') {
-      note('#impParseNote', 'Nothing in that text looked like a show. Copy the part that gives the show\'s ' +
-           'name and dates — the deadline and fees too, if they are there — and try again.', true);
-      return;
+      note('#impParseNote', from === 'file'
+        ? 'The words were read, but no show was found in them. They are in the box above: fix them there, or add a picture that shows the name and dates.'
+        : 'Nothing in that text looked like a show. Copy the part that gives the show\'s ' +
+          'name and dates — the deadline and fees too, if they are there — and try again.', true);
+      return false;
     }
     if (out.mode === 'table') {
       // The paste was a real table: give it the same column mapping a CSV gets.
@@ -123,16 +164,132 @@ window.ASTImportUI = (function () {
       ui.fileName = 'pasted table';
       renderMapping('zapp_paste');
       go(2);
-      return;
+      return true;
     }
     ui.table = null; ui.mapping = null;
     if (out.mode === 'single') {
-      startReview(out.rows, 'Read one show from the text. Amber cells are guesses or choices — ' +
-        'check them against the page. Empty cells were not in the text.');
-      return;
+      startReview(out.rows, 'Check these against the page. Marked ones are guesses; empty ones were not in the text.');
+      return true;
     }
     startReview(out.rows, out.rows.length + ' show' + (out.rows.length === 1 ? '' : 's') +
-      ' read from the paste. Anything flagged amber is a guess — fix it here.' + (out.note ? ' ' + out.note : ''));
+      ' read. Anything flagged amber is a guess — fix it here.' + (out.note ? ' ' + out.note : ''));
+    return true;
+  }
+
+  /* ---- a link ---------------------------------------------------------- */
+
+  /* Two addresses for one page compare equal; a Zapplication event is its ID. */
+  function pageKey(url) {
+    try {
+      var u = new URL(url), id = u.searchParams.get('ID') || u.searchParams.get('id');
+      var h = u.hostname.toLowerCase().replace(/^www\./, '');
+      if (/zapplication\.org$/.test(h)) return id ? 'zapp ' + id : '';
+      return (h + u.pathname.replace(/\/+$/, '')).toLowerCase() + u.search;
+    } catch (_) { return ''; }
+  }
+  function catalogue() {
+    var C = window.ASTCatalogue;
+    if (!C) return Promise.resolve([]);
+    return Promise.resolve(C.isLoaded() ? null : C.load()).then(function () { return C.all(); }, function () { return []; });
+  }
+
+  function readLink(url) {
+    $('#impPasteLink').value = url;
+    ui.page = { asked: url };
+    return read(function (say, still) {
+      say('Looking…');
+      return catalogue().then(function (all) {
+        if (!still()) return;
+        var k = pageKey(url);
+        var hit = k && all.filter(function (r) { return !r.custom && r.url && pageKey(r.url) === k; })[0];
+        if (hit) {
+          startReview([I.fromCatalogue(hit)], 'This one is in All shows, so its details are filled in from there. Check the dates and fees on its page before you apply.');
+          return;
+        }
+        return R.fromLink(url, say).then(function (page) {
+          if (!still()) return;
+          ui.page = { asked: url, url: page.url, links: page.links };
+          $('#impPasteLink').value = page.url || url;
+          if (!readText(page.text, page.url || url)) {
+            note('#impParseNote', 'The page opened, but no show was found on it. Its other pages may have it:', true);
+            help('other', url);
+          }
+        });
+      });
+    });
+  }
+
+  /* What to do when a link cannot be read, with the buttons to do it. */
+  function help(kind, url) {
+    var box = $('#impHelp');
+    box.hidden = !kind;
+    if (!kind) { box.innerHTML = ''; return; }
+    var safe = /^https?:\/\/\S+$/i.test(url || '') ? url : '';
+    var more = kind === 'other' && ui.page && ui.page.links ? R.moreLinks(ui.page) : [];
+    box.innerHTML =
+      (more.length ? '<div class="btn-row">' + more.map(function (l) {
+        return '<button class="btn-mini" type="button" data-read-link="' + esc(l.url) + '">Read “' + esc(l.text.slice(0, 40)) + '”</button>';
+      }).join('') + '</div>' : '') +
+      (safe ? '<p>Two ways that work:</p><ol>' +
+        '<li><a href="' + esc(safe) + '" target="_blank" rel="noopener">Open the page</a>, take a screenshot of its dates and fees, and add it here.</li>' +
+        '<li>Or on the page choose Select All, then Copy, and paste it here.</li></ol>' : '') +
+      '<div class="btn-row"><button class="btn btn-primary" type="button" data-help-photo>Add a screenshot</button></div>';
+  }
+
+  /* ---- pictures and PDFs ------------------------------------------------ */
+  function readFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return Promise.resolve();
+    ui.files = list;
+    if (ui.page && !ui.page.asked) ui.page = null;
+    return read(function (say, still) {
+      return R.fromFiles(list, say).then(function (out) {
+        if (!still()) return;
+        note('#impParseNote', '');
+        /* Kept in the box, so Back shows what was read and it can be mended. */
+        $('#impPasteText').value = out.text;
+        readText(out.text, $('#impPasteLink').value.trim(), 'file');
+      });
+    });
+  }
+
+  /* ---- the clipboard ----------------------------------------------------
+     Safari shows its own small "Paste" bubble the first time; nothing is read
+     until the artist taps it. */
+  function takeText(text) {
+    text = String(text || '').trim();
+    if (!text) { note('#impParseNote', 'There is nothing to paste. Copy a link or some text first.', true); return; }
+    $('#impPasteText').value = text;
+    readPaste();
+  }
+  function pasteNow() {
+    var clip = navigator.clipboard;
+    var byHand = function () {
+      note('#impParseNote', 'This browser does not let the button paste. Press and hold in the box, then choose Paste.', true);
+      $('#impPasteText').focus();
+    };
+    if (!clip || (!clip.read && !clip.readText)) { byHand(); return Promise.resolve(); }
+    if (!clip.read) return clip.readText().then(takeText, byHand);
+    return clip.read().then(function (items) {
+      var pic = null, words = null;
+      items.forEach(function (it) {
+        it.types.forEach(function (t) {
+          if (/^image\//.test(t) && !pic) pic = [it, t];
+          if (t === 'text/plain' || (t === 'text/uri-list' && !words)) words = [it, t];
+        });
+      });
+      if (words) return words[0].getType(words[1]).then(function (b) { return b.text(); }).then(takeText);
+      if (pic) return pic[0].getType(pic[1]).then(function (b) { return readFiles([b]); });
+      takeText('');
+    }).catch(byHand);
+  }
+
+  /* ---- the assistant, for someone signed in to it ----------------------- */
+  function canAsk() { return !!(window.ASTAsk && window.ASTAsk.ready()); }
+  function askAssistant() {
+    var text = $('#impPasteText').value.trim(), files = ui.files.slice();
+    close();
+    window.ASTAsk.open({ text: files.length ? 'Add the shows in this to my ledger.' : text ? 'Add this show to my ledger: ' + text.slice(0, 3500) : '', files: files });
   }
 
   var csvText = '';
@@ -221,7 +378,65 @@ window.ASTImportUI = (function () {
     });
     note('#impReviewNote', msg);
     renderReview();
+    paintMore();
     go(3);
+    $('#importModal .modal-body').scrollTop = 0;
+    ui.rows.forEach(placeFromCatalogue);
+    if (ui.rows.length === 1) findPlace(ui.rows[0]);
+  }
+
+  /* ---- a map pin without being asked ------------------------------------
+     A city All shows already knows needs no lookup. Otherwise one show's city
+     is looked up once, quietly: failing leaves the pin empty and says nothing. */
+  function needsPlace(c) { return !!c.fields.city.value && !c.fields.lat.value && !c.fields.lng.value; }
+  function placeFromCatalogue(c) {
+    var C = window.ASTCatalogue;
+    if (!needsPlace(c) || !C || !C.isLoaded()) return;
+    var city = c.fields.city.value.toLowerCase(), st = c.fields.state.value.toUpperCase();
+    var r = st && C.all().filter(function (x) {
+      return !x.custom && x.lat != null && x.lng != null && x.city.toLowerCase() === city && x.state === st;
+    })[0];
+    if (!r) return;
+    c.fields.lat = I.cell(r.lat, 'high', 'The middle of ' + r.city + ', ' + st + '.');
+    c.fields.lng = I.cell(r.lng, 'high', '');
+    repaintRow(c);
+  }
+  function findPlace(c) {
+    var job = ui.job;
+    catalogue().then(function () {
+      placeFromCatalogue(c);
+      if (!needsPlace(c) || job !== ui.job || navigator.onLine === false) return;
+      return I.Geocoder.fillCoords([c], null, function () { return job !== ui.job; }).then(function () {
+        if (c.geo && c.geo.state !== 'ok' && c.geo.state !== 'cached') c.geo = null;
+        if (job === ui.job && ui.rows[0] === c) repaintRow(c, true);
+      });
+    }).catch(function () {});
+  }
+
+  /* ---- what one page left out ------------------------------------------- */
+  function paintMore() {
+    var c = ui.rows.length === 1 ? ui.rows[0] : null, box = $('#impMore');
+    var missing = c && c.source !== 'catalogue' && (!c.fields.applyBy.value || !c.fields.boothFee.value || !c.fields.juryFee.value);
+    var links = missing && ui.page && ui.page.links ? R.moreLinks(ui.page) : [];
+    box.hidden = !links.length;
+    box.innerHTML = links.length ? '<p>The deadline or fees may be on another page of this site:</p><div class="btn-row">' +
+      links.map(function (l) {
+        return '<button class="btn-mini" type="button" data-more-link="' + esc(l.url) + '">Read “' + esc(l.text.slice(0, 40)) + '”</button>';
+      }).join('') + '</div><p class="hint" id="impMoreNote" role="status"></p>' : '';
+  }
+  function readMore(url, btn) {
+    var c = ui.rows[0], job = ui.job;
+    btn.disabled = true;
+    note('#impMoreNote', 'Opening the page…');
+    R.fromLink(url, function (m) { if (job === ui.job) note('#impMoreNote', m); }).then(function (page) {
+      if (job !== ui.job || ui.rows[0] !== c) return;
+      var other = { fields: I.readOne(page.text, { url: page.url }) };
+      var n = I.fillBlanks(c, other, 'From “' + btn.textContent.replace(/^Read “|”$/g, '') + '”.');
+      renderReview();
+      note('#impMoreNote', n ? n + ' more detail' + (n === 1 ? '' : 's') + ' filled in below. Nothing you had was changed.' : 'That page did not add anything.');
+    }, function (err) {
+      if (job === ui.job) note('#impMoreNote', (err && err.code && err.message) || 'That page could not be read.', true);
+    });
   }
 
   function confClass(c) { return c.confidence === 'low' ? 'c-low' : c.confidence === 'med' ? 'c-med' : ''; }
@@ -241,13 +456,17 @@ window.ASTImportUI = (function () {
           return '<option value="' + s.value + '"' + (s.value === c.value ? ' selected' : '') + '>' + esc(s.label) + '</option>';
         }).join('') + '</select>';
     }
+    /* In the one-show form a date is the phone's own date wheel. */
+    if (id && f.type === 'date' && (!c.value || A.parseISO(c.value))) {
+      return '<input type="date" ' + common + ' value="' + esc(c.value) + '">';
+    }
     return '<input ' + common + ' value="' + esc(c.value) + '"' +
       (f.type === 'date' ? ' placeholder="yyyy-mm-dd" inputmode="numeric"' : '') +
       (f.type === 'num' ? ' inputmode="decimal"' : '') + '>';
   }
 
   function dupeHTML(cand) {
-    if (!cand.dupe) return '<span class="dupe-new">New</span>';
+    if (!cand.dupe) return ui.rows.length === 1 ? '' : '<span class="dupe-new">New</span>';
     if (cand.dupe.kind === 'batch') {
       return '<span class="dupe-flag" title="Another row in this same paste has the same name and year.">Repeat in paste</span>';
     }
@@ -285,21 +504,32 @@ window.ASTImportUI = (function () {
     return 'hint rev-why' + (errs[key] ? ' is-bad-note' : c.confidence === 'low' || c.confidence === 'med' ? ' is-flagged' : '');
   }
 
+  /* What decides whether to apply comes first; the rest waits in a fold,
+     which opens by itself when something in it needs a look. */
+  var REST = { status:1, lat:1, lng:1, routeNumber:1 };
+
+  function rowOne(c, f, errs) {
+    var id = 'rev-' + c.key + '-' + f.key;
+    return '<div class="rev-one-row" data-f="' + f.key + '"><label class="label" for="' + id + '">' + esc(LONG_LABEL[f.key] || f.label) + '</label>' +
+      cellHTML(c, f, id) +
+      '<p class="' + whyClass(c, f.key, errs) + '" id="' + id + '-why" data-why="' + f.key + '">' + esc(whyText(c, f.key, errs)) + '</p></div>';
+  }
+
   function renderOne(c) {
     var errs = I.validate(c);
-    return '<div class="rev-one' + (c.include ? '' : ' is-off') + '" data-row="' + c.key + '">' +
-      '<div class="rev-one-head">' +
-        '<label class="rev-one-tick"><input type="checkbox" class="rev-tick" data-key="' + c.key + '"' +
-          (c.include ? ' checked' : '') + '> Import this show</label>' +
-        '<span class="col-flag">' + flagsHTML(c, errs) + '</span>' +
-      '</div>' +
-      I.FIELDS.map(function (f) {
-        var id = 'rev-' + c.key + '-' + f.key;
-        return '<div class="rev-one-row"><label class="label" for="' + id + '">' + esc(LONG_LABEL[f.key] || f.label) + '</label>' +
-          cellHTML(c, f, id) +
-          '<p class="' + whyClass(c, f.key, errs) + '" id="' + id + '-why" data-why="' + f.key + '">' + esc(whyText(c, f.key, errs)) + '</p></div>';
-      }).join('') +
-      '</div>';
+    var main = I.FIELDS.filter(function (f) { return !REST[f.key]; });
+    var rest = I.FIELDS.filter(function (f) { return REST[f.key]; });
+    var have = c.dupe && c.dupe.id;
+    return '<div class="rev-one" data-row="' + c.key + '">' +
+      (have || Object.keys(errs).length
+        ? '<div class="rev-one-head"><span class="col-flag">' + flagsHTML(c, errs) + '</span>' +
+          (have && c.dupe.kind === 'exact' ? '<p class="hint" style="margin:0;">Updating keeps whatever you already have where a box here is empty.</p>' : '') + '</div>'
+        : '<div class="rev-one-head"><span class="col-flag"></span></div>') +
+      main.map(function (f) { return rowOne(c, f, errs); }).join('') +
+      '<details class="more"' + (rest.some(function (f) { return errs[f.key]; }) ? ' open' : '') + '>' +
+        '<summary>More: status, map pin, stop number</summary>' +
+        rest.map(function (f) { return rowOne(c, f, errs); }).join('') +
+      '</details></div>';
   }
 
   function flagsHTML(c, errs) {
@@ -309,13 +539,13 @@ window.ASTImportUI = (function () {
   }
 
   function renderReview() {
-    // Ticking all, none or only new means nothing with one show.
-    $('#impSelectAll').parentNode.hidden = ui.rows.length === 1;
     if (ui.rows.length === 1) {
       $('#impReviewHost').innerHTML = renderOne(ui.rows[0]);
+      $('#impToolbar').hidden = $('#impLegend').hidden = true;
       paintSummary();
       return;
     }
+    $('#impToolbar').hidden = $('#impLegend').hidden = false;
     var head = '<tr><th class="col-tick"><span class="sr">Import</span></th><th class="col-flag">Row</th>' +
       I.FIELDS.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '</tr>';
 
@@ -343,6 +573,7 @@ window.ASTImportUI = (function () {
     var needGeo = ui.rows.filter(function (r) {
       return r.include && r.fields.city.value && !r.fields.lat.value && !r.fields.lng.value;
     }).length;
+    if (ui.rows.length === 1) { $('#impSummary').textContent = ''; paintCommitLabel(); return; }
     var bits = [inc.length + ' of ' + ui.rows.length + ' ticked'];
     if (dupes) bits.push(dupes + ' already in the season');
     if (bad) bits.push(bad + ' need a fix before they can be imported');
@@ -354,7 +585,7 @@ window.ASTImportUI = (function () {
   }
 
   /** Re-paints one row in place, so typing does not rebuild the whole table. */
-  function repaintRow(cand) {
+  function repaintRow(cand, keepFocused) {
     var tr = $('#impReviewHost [data-row="' + cand.key + '"]');
     if (!tr) return;
     var errs = I.validate(cand);
@@ -366,7 +597,7 @@ window.ASTImportUI = (function () {
       el.title = (I.CONFIDENCE_LABEL[c.confidence] || '') + (c.note ? ' — ' + c.note : '') +
                  (errs[f.key] ? ' — ' + errs[f.key] : '');
       if (errs[f.key]) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
-      if (el.value !== c.value) el.value = c.value;
+      if (el.value !== c.value && !(keepFocused && el === document.activeElement)) el.value = c.value;
       var why = tr.querySelector('[data-why="' + f.key + '"]');
       if (why) { why.className = whyClass(cand, f.key, errs); why.textContent = whyText(cand, f.key, errs); }
     });
@@ -454,6 +685,14 @@ window.ASTImportUI = (function () {
 
     var blocked = picked.filter(function (r) { return Object.keys(I.validate(r)).length; });
     if (blocked.length) {
+      if (ui.rows.length === 1) {
+        var errs = I.validate(blocked[0]), first = Object.keys(errs)[0];
+        host.toast(errs[first]);
+        renderReview();
+        var bad = $('#impReviewHost [data-field="' + first + '"]');
+        if (bad) { var fold = bad.closest('details'); if (fold) fold.open = true; bad.focus(); }
+        return;
+      }
       host.toast(blocked.length + ' ticked row' + (blocked.length === 1 ? ' still needs' : 's still need') +
                  ' a fix — see the amber cells.');
       renderReview();
@@ -471,6 +710,7 @@ window.ASTImportUI = (function () {
         if (existing) restored.push(existing);
         var rec = I.toShow(c, existing);
         if (!existing) added.push(rec.id);
+        if (!existing && c.catalogueId && window.ASTCatalogue) window.ASTCatalogue.markAdded(c.catalogueId, rec.id);
         return A.Store.upsert(rec);
       });
     });
@@ -485,18 +725,21 @@ window.ASTImportUI = (function () {
         var parts = [];
         if (added.length) parts.push(added.length + ' added');
         if (restored.length) parts.push(restored.length + ' updated');
-        host.toast('Imported: ' + parts.join(', ') + '.', 'Undo', function () {
+        host.toast(picked.length === 1
+          ? '“' + picked[0].fields.name.value + '” ' + (added.length ? 'is in your ledger.' : 'is updated.')
+          : 'Imported: ' + parts.join(', ') + '.', 'Undo', function () {
           var back = Promise.resolve();
+          picked.forEach(function (c) { if (c.catalogueId && added.length && window.ASTCatalogue) window.ASTCatalogue.markAdded(c.catalogueId, ''); });
           added.forEach(function (id) { back = back.then(function () { return A.Store.remove(id); }); });
           restored.forEach(function (s) { back = back.then(function () { return A.Store.upsert(s); }); });
           back.then(function () { return host.onDone(); })
-              .then(function () { host.toast('Import undone.', null, null, 2400); });
+              .then(function () { host.toast('Undone.', null, null, 2400); });
         }, 12000);
       })
       .catch(function (err) {
         console.error(err);
         $('#impCommit').disabled = false;
-        host.toast('Import failed: ' + ((err && err.message) || 'could not save') + '.');
+        host.toast('Not saved: ' + ((err && err.message) || 'could not save') + '.');
       });
   }
 
@@ -513,6 +756,11 @@ window.ASTImportUI = (function () {
   function go(step) { ui.step = step; paintChrome(); }
 
   function reset() {
+    ui.job++; ui.page = null; ui.files = [];
+    busy(false); help('');
+    $('#impPhoto').value = '';
+    $('#impLinkFold').open = false;
+    $('#impMore').hidden = true;
     ui.step = 1; ui.mode = 'paste'; ui.table = null; ui.mapping = null;
     ui.rows = []; ui.fileName = ''; ui.geoRunning = false; ui.geoStop = false;
     csvText = '';
@@ -529,14 +777,19 @@ window.ASTImportUI = (function () {
     paintChrome();
   }
 
-  function open() {
+  /** open() for one show; open('csv') for a list. */
+  function open(mode) {
     ui.lastFocus = document.activeElement;
     reset();
+    if (mode === 'csv') setMode('csv');
+    paintLinkFold();
+    $('#impAskRow').hidden = !canAsk();
     $('#overlay').hidden = false;
     $('#importModal').hidden = false;
-    var cached = I.Geocoder.cacheSize();
-    note('#impParseNote', cached ? cached + ' place' + (cached === 1 ? '' : 's') + ' already cached for geocoding.' : '');
-    $('#impPasteText').focus();
+    /* On a phone, focusing the box would raise the keyboard over the buttons. */
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) $('#importModal .modal-card').focus();
+    else if (mode === 'csv') $('#impCsvText').focus();
+    else $('#impPasteText').focus();
   }
 
   /**
@@ -561,9 +814,17 @@ window.ASTImportUI = (function () {
     open();
     $('#impPasteText').value = [title && body.indexOf(title) === -1 ? title : '', body].filter(Boolean).join('\n');
     $('#impPasteLink').value = link;
+    $('#impLinkFold').open = !!link;
+    paintLinkFold();
     if (shared.via === 'button' && body.length >= 80) {
-      // Sent by the Send to tracker button: read it at once. Nothing is saved before Import.
+      // Sent by the Send to tracker button: read it at once. Nothing is saved before the artist adds it.
       readPaste();
+      return;
+    }
+    if (link && body.length < 80 && shared.via !== 'button') {
+      // Only a link came: open it, as if it had been pasted.
+      $('#impPasteText').value = link;
+      readLink(link);
       return;
     }
     note('#impParseNote', body.length < 80
@@ -572,12 +833,13 @@ window.ASTImportUI = (function () {
           'that part, then tap the button again, or copy it and paste it into the box above.'
         : 'Your browser sent the page\'s title and link, not its text. To read the dates and fees, open the page, ' +
           'select the part that gives them, copy it, and paste it into the box above.')
-      : 'Shared from another app. Check the text above, then choose "Read the text".');
+      : 'Shared from another app. Check the text above, then choose "Read it".');
     $('#impNext').focus();
   }
 
   function close() {
     ui.geoStop = true;
+    ui.job++;
     $('#importModal').hidden = true;
     $('#overlay').hidden = true;
     if (ui.lastFocus && ui.lastFocus.focus) ui.lastFocus.focus();
@@ -589,12 +851,48 @@ window.ASTImportUI = (function () {
     host.getShows = opts.getShows || host.getShows;
     host.onDone = opts.onDone || host.onDone;
     host.toast = opts.toast || host.toast;
+    host.typeIn = opts.typeIn || host.typeIn;
+
+    $('#impPasteBtn').addEventListener('click', pasteNow);
+    $('#impPhotoBtn').addEventListener('click', function () { $('#impPhoto').click(); });
+    $('#impPhoto').addEventListener('change', function (e) {
+      var files = Array.prototype.slice.call(e.target.files || []);
+      e.target.value = '';                // the same file can be chosen again
+      readFiles(files);
+    });
+    $('#impPasteText').addEventListener('input', paintLinkFold);
+    $('#impByHand').addEventListener('click', function () { close(); host.typeIn(); });
+    $('#impAsk').addEventListener('click', askAssistant);
+    $('#impHelp').addEventListener('click', function (e) {
+      var l = e.target.closest('[data-read-link]');
+      if (l) { $('#impPasteText').value = l.dataset.readLink; readLink(l.dataset.readLink); }
+      else if (e.target.closest('[data-help-photo]')) $('#impPhoto').click();
+    });
+    $('#impMore').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-more-link]');
+      if (b) readMore(b.dataset.moreLink, b);
+    });
+    /* A picture pasted into the box, or files dropped on the window. */
+    $('#impPasteText').addEventListener('paste', function (e) {
+      var files = e.clipboardData && e.clipboardData.files;
+      if (files && files.length && !e.clipboardData.getData('text/plain')) { e.preventDefault(); readFiles(files); }
+    });
+    var card = $('#importModal .modal-card');
+    card.addEventListener('dragover', function (e) { if (ui.step === 1 && ui.mode === 'paste') e.preventDefault(); });
+    card.addEventListener('drop', function (e) {
+      if (ui.step !== 1 || ui.mode !== 'paste' || !e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      readFiles(e.dataTransfer.files);
+    });
 
     $('#impTabPaste').addEventListener('click', function () { setMode('paste'); });
     $('#impTabCsv').addEventListener('click', function () { setMode('csv'); });
     $('#impClose').addEventListener('click', close);
     $('#impCancel').addEventListener('click', close);
     $('#impBack').addEventListener('click', function () {
+      ui.job++;
+      if (ui.step === 2) ui.table = null;
+      paintLinkFold();
       go(ui.step === 3 && ui.table ? 2 : 1);
     });
     $('#impNext').addEventListener('click', function () {
@@ -653,6 +951,7 @@ window.ASTImportUI = (function () {
       if (act) {
         var c2 = candFor(act.dataset.key);
         if (c2 && c2.dupe) c2.dupe.action = act.value;
+        paintCommitLabel();
         return;
       }
       var el2 = e.target.closest('.rev-input');

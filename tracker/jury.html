@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Theme, before first paint. Everything else about the theme lives in
      core.js, but Theme.init() runs after the body has already been painted
      with the light :root defaults — which flashes white on every navigation
@@ -68,11 +68,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=764b9523">
-<link rel="stylesheet" href="intel.css?v=764b9523">
+<link rel="stylesheet" href="app.css?v=82e4f6e8">
+<link rel="stylesheet" href="intel.css?v=82e4f6e8">
 <!-- Installable app (PWA): manifest, icons, and pwa.js registers sw.js. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show Ledger">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -83,7 +86,6 @@
     <span class="sub">A juror looks at your images before a real one does</span>
   </div>
   <div class="header-actions">
-    <a class="btn btn-quiet" href="index.html">&larr; Back to ledger</a>
     <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
            stroke-linecap="round" id="iconSun">
@@ -199,17 +201,17 @@
 
 <p class="exp-foot" id="buildStamp"></p>
 
-<script src="core.js?v=764b9523"></script>
-<script src="pwa.js?v=764b9523"></script>
-<script src="studio-sdk.js?v=764b9523"></script>
-<script src="studio-store.js?v=764b9523"></script>
-<script src="studio-ui.js?v=764b9523"></script>
-<script src="studio-assistant.js?v=764b9523"></script>
-<script src="nav.js?v=764b9523"></script>
-<script src="version.js?v=764b9523"></script>
-<script src="jury.js?v=764b9523"></script>
-<script src="plan.js?v=764b9523"></script>
-<script src="store-supabase.js?v=764b9523"></script>
+<script src="core.js?v=82e4f6e8"></script>
+<script src="pwa.js?v=82e4f6e8"></script>
+<script src="studio-sdk.js?v=82e4f6e8"></script>
+<script src="studio-store.js?v=82e4f6e8"></script>
+<script src="studio-ui.js?v=82e4f6e8"></script>
+<script src="studio-assistant.js?v=82e4f6e8"></script>
+<script src="nav.js?v=82e4f6e8"></script>
+<script src="version.js?v=82e4f6e8"></script>
+<script src="jury.js?v=82e4f6e8"></script>
+<script src="plan.js?v=82e4f6e8"></script>
+<script src="store-supabase.js?v=82e4f6e8"></script>
 <script type="module">
 'use strict';
 /* ==========================================================================

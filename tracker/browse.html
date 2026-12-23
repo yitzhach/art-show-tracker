@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Theme, before first paint. Everything else about the theme lives in
      core.js, but Theme.init() runs after the body has already been painted
      with the light :root defaults — which flashes white on every navigation
@@ -68,11 +68,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=764b9523">
-<link rel="stylesheet" href="intel.css?v=764b9523">
+<link rel="stylesheet" href="app.css?v=82e4f6e8">
+<link rel="stylesheet" href="intel.css?v=82e4f6e8">
 <!-- Installable app (PWA): manifest, icons, and pwa.js registers sw.js. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show Ledger">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -83,7 +86,7 @@
     <span class="sub" id="brandSub">the catalogue you build a season from</span>
   </div>
   <div class="header-actions">
-    <button class="btn btn-quiet" id="btnAddRecord" type="button">Add a show</button>
+    <button id="btnAddRecord" type="button" data-menu title="One you are only considering; it stays out of your ledger">Add a show to this list</button>
     <button class="btn btn-icon" id="btnTheme" type="button" aria-label="Switch theme" title="Switch theme">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"
            stroke-linecap="round" id="iconSun">
@@ -96,9 +99,6 @@
       </svg>
     </button>
     <button class="btn btn-quiet labs-only" id="btnNetwork" type="button">Network</button>
-    <a class="btn btn-quiet" href="calendar.html"
-       title="See the season as a calendar, and what it collides with">Calendar</a>
-    <a class="btn btn-primary" href="index.html">&larr; Show Ledger</a>
   </div>
 </header>
 
@@ -106,6 +106,10 @@
      ARTIST PROFILE — what you make, what it sells for, what you want this
      season. Everything below re-ranks from these three controls.
      ========================================================================== -->
+<div class="find-bar phone-only">
+  <p class="find-sum" id="findSum"></p>
+  <button class="btn" id="btnFind" type="button" aria-expanded="false" aria-controls="profileBar">Filters</button>
+</div>
 <div class="profilebar" id="profileBar"></div>
 
 <!-- ==========================================================================
@@ -113,7 +117,8 @@
      this turns it into named ones you can keep, switch between and hand to
      another artist. Private unless deliberately exported.
      ========================================================================== -->
-<div class="rankerbar" id="rankerBar">
+<details class="rankerbar" id="rankerBar">
+  <summary>Make your own ranking</summary>
   <div class="rk-row">
     <div class="rk-field">
       <label class="label" for="rkPick">Rank by</label>
@@ -130,19 +135,19 @@
     <input type="file" id="rkFile" accept="application/json,.json" hidden>
   </div>
   <p class="rk-note" id="rkNote"></p>
-</div>
+</details>
 
 <div class="browse">
   <!-- ==========================================================================
        FILTERS
        ========================================================================== -->
   <aside class="filters" id="filters">
-    <div class="f-block">
+    <div class="f-block f-main">
       <label class="label" for="fText">Search</label>
       <input class="control" id="fText" type="search" placeholder="Show or city">
     </div>
 
-    <div class="f-block">
+    <div class="f-block f-main">
       <div class="chips" id="fQuick" role="group" aria-label="Quick filters">
         <button class="chip" type="button" data-quick="all" aria-pressed="true">All</button>
         <button class="chip chip-heart" type="button" data-quick="liked" aria-pressed="false"
@@ -347,26 +352,26 @@
   </div>
 </section>
 
-<script src="core.js?v=764b9523"></script>
-<script src="pwa.js?v=764b9523"></script>
-<script src="studio-sdk.js?v=764b9523"></script>
-<script src="studio-store.js?v=764b9523"></script>
-<script src="studio-ui.js?v=764b9523"></script>
-<script src="studio-assistant.js?v=764b9523"></script>
-<script src="nav.js?v=764b9523"></script>
-<script src="version.js?v=764b9523"></script>
-<script src="fit.js?v=764b9523"></script>
-<script src="ranker.js?v=764b9523"></script>
-<script src="intel.js?v=764b9523"></script>
-<script src="members.js?v=764b9523"></script>
+<script src="core.js?v=82e4f6e8"></script>
+<script src="pwa.js?v=82e4f6e8"></script>
+<script src="studio-sdk.js?v=82e4f6e8"></script>
+<script src="studio-store.js?v=82e4f6e8"></script>
+<script src="studio-ui.js?v=82e4f6e8"></script>
+<script src="studio-assistant.js?v=82e4f6e8"></script>
+<script src="nav.js?v=82e4f6e8"></script>
+<script src="version.js?v=82e4f6e8"></script>
+<script src="fit.js?v=82e4f6e8"></script>
+<script src="ranker.js?v=82e4f6e8"></script>
+<script src="intel.js?v=82e4f6e8"></script>
+<script src="members.js?v=82e4f6e8"></script>
 <!-- Weather fetches at runtime from the visitor's browser; sales tax is a
      static table. Both are optional: intel-ui.js renders without either. -->
-<script src="weather.js?v=764b9523"></script>
-<script src="salestax.js?v=764b9523"></script>
-<script src="intel-ui.js?v=764b9523"></script>
-<script src="catalogue.js?v=764b9523"></script>
-<script src="store-supabase.js?v=764b9523"></script>
-<script src="import.js?v=764b9523"></script>
+<script src="weather.js?v=82e4f6e8"></script>
+<script src="salestax.js?v=82e4f6e8"></script>
+<script src="intel-ui.js?v=82e4f6e8"></script>
+<script src="catalogue.js?v=82e4f6e8"></script>
+<script src="store-supabase.js?v=82e4f6e8"></script>
+<script src="import.js?v=82e4f6e8"></script>
 <script type="module">
 /* ==========================================================================
    ALL SHOWS
@@ -586,19 +591,17 @@ function cardHtml(r) {
           (r.myReportCount ? 'your report' + (r.myReportCount === 1 ? '' : 's') : '') +
           (r.myReportCount && r.reportCount ? ' \u00b7 ' : '') +
           (r.reportCount ? r.reportCount + ' from the network' : '')
-        : '<span class="muted-inline">no reports yet</span>') +
-      '<button type="button" class="btn-mini btn-detail" data-detail="' + esc(r.id) + '">Details</button>' +
+        : '') +
     '</p>' +
     '<div class="card-foot">' +
-      '<span class="card-stars" data-rate="' + esc(r.id) + '" role="slider" tabindex="0" ' +
+      '<span class="card-stars' + (r.rating ? '' : ' is-unrated') + '" data-rate="' + esc(r.id) + '" role="slider" tabindex="0" ' +
         'aria-label="Rating for ' + esc(r.name) + '" aria-valuemin="0" aria-valuemax="10" ' +
         'aria-valuenow="' + (r.rating || 0) + '" aria-valuetext="' + ratingText(r.rating) + '" ' +
         'title="' + ratingText(r.rating) + '" ' +
         'style="color:' + (r.rating ? 'var(--ink)' : 'var(--muted)') + '">' +
         starsSVG(r.rating, 14) + '</span>' +
       '<span class="card-acts">' +
-        (r.url ? '<a class="btn-mini" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" ' +
-          'title="Open the Zapplication page in a new tab">Zapp &#8599;</a>' : '') +
+        '<button type="button" class="btn-mini btn-detail" data-detail="' + esc(r.id) + '">Details</button>' +
         (r.addedShowId
           ? '<span class="added-tag" title="Already in your ledger">In ledger</span>'
           : '<button type="button" class="btn-mini add" data-add="' + esc(r.id) + '">Add to ledger</button>') +
@@ -657,7 +660,28 @@ function visible() {
   return rows;
 }
 
+/* The phone's one line about what is deciding the list, so nothing that is
+   filtering stays hidden when its control does. */
+function paintFind() {
+  const open = document.body.classList.contains('find-open');
+  const p = window.ASTIntel.getProfile();
+  const label = (list, key) => (list.find(x => x.key === key) || {}).label || '';
+  const rk = activeRanker();
+  const on = [];
+  if ($('#fHideAdded').checked) on.push('hiding what is in your ledger');
+  if ($('#fHideBlocked').checked) on.push('hiding shows that skip your medium');
+  if (state.q.states && state.q.states.length) on.push(state.q.states.join(', '));
+  if (Number($('#fMaxFee').value) < Number($('#fMaxFee').max)) on.push('fee up to $' + $('#fMaxFee').value);
+  $('#findSum').textContent = open ? '' :
+    (rk ? 'Ranked by “' + (rk.name || 'Untitled ranking') + '”'
+        : 'Best first for ' + label(window.ASTFit.DISCIPLINES, p.discipline).toLowerCase()) +
+    ($('#fOpen').checked ? ', still open' : ', closed ones too') +
+    (on.length ? ', ' + on.join(', ') : '');
+  $('#btnFind').textContent = open ? 'Show the list' : 'Filters';
+}
+
 function render() {
+  paintFind();
   const rows = visible();
   const list = state.view === 'rows';
   const host = $('#cards');
@@ -1299,6 +1323,13 @@ function importRanker(file) {
 
   fillRankerSelects();
   await loadRankers();
+
+  /* On a phone the settings and finer filters wait behind one button. */
+  $('#btnFind').addEventListener('click', () => {
+    const open = document.body.classList.toggle('find-open');
+    $('#btnFind').setAttribute('aria-expanded', String(open));
+    paintFind();
+  });
 
   $('#rkPick').addEventListener('change', async e => {
     state.rankerId = e.target.value;
