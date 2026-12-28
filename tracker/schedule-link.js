@@ -40,10 +40,12 @@
   var ISO = /^\d{4}-\d{2}-\d{2}$/;
 
   /* "Naples National Art Fair 2027 - 48th Annual" reads as the show's name
-     without the edition: drop a trailing year and what follows it. */
+     without the edition: drop the year (and a month just before it) and
+     whatever follows it. */
   function tidyName(name) {
     var s = String(name || '').trim();
-    var t = s.replace(/\s+(19|20)\d\d(\s*[-–—:|].*)?$/, '').trim();
+    var t = s.replace(/\s*[-–—:,(]?\s*((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?(19|20)\d\d\b.*$/i, '')
+             .replace(/[\s\-–—:,]+$/, '').trim();
     return t.length >= 4 ? t : s;
   }
 
