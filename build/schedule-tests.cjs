@@ -137,6 +137,10 @@ const SHOWS = [
 
   console.log('\n-- the friend opens it');
   const f = await ctx.newPage();
+  // What the schedule page itself asks outside sites for (the ledger's own map is not this page's).
+  const fromPage = [];
+  const watch = pg => pg.on('request', r => { if (!/^http:\/\/127\.0\.0\.1/.test(r.url())) fromPage.push(r.url()); });
+  watch(f);
   await f.goto(copied, { waitUntil: 'load' });
   await f.waitForTimeout(500);
   check('it shows the title and the count', (await f.textContent('#title')) === 'My winter shows' &&
@@ -185,10 +189,11 @@ const SHOWS = [
 
   console.log('\n-- a broken link');
   const g = await ctx.newPage();
+  watch(g);
   await g.goto(ROOT + 'schedule.html#s=jnope', { waitUntil: 'load' });
   await g.waitForTimeout(200);
   check('a broken link says so plainly', (await g.textContent('#msg')).includes('incomplete') && !(await g.isVisible('#body')));
-  const away = outside.filter(u => !/tile\.openstreetmap\.org|fonts\.(googleapis|gstatic)\.com/.test(u));
+  const away = fromPage.filter(u => !/tile\.openstreetmap\.org|fonts\.(googleapis|gstatic)\.com/.test(u));
   check('the page asked no other outside site for anything', !away.length, away.join(' | '));
   check('no page errors', !errs.length, errs.join(' | '));
   await b.close();
