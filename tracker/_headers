@@ -15,3 +15,8 @@
 # The embed exists to be framed on the artist's own website.
 /embed.html
   ! X-Frame-Options
+
+# A private schedule page: kept out of search engines. The page itself sets
+# no-referrer, so the show websites it links to learn nothing from a visit.
+/schedule.html
+  X-Robots-Tag: noindex, nofollow
