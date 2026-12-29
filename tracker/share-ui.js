@@ -34,7 +34,8 @@ window.ASTShareUI = (function () {
     cardTheme: '',                  // '' = follow the app's theme
     textStyle: 'caption',
     embedMode: 'script',
-    embedSrc: ''                    // '' = this app's own embed.html
+    embedSrc: '',                   // '' = this app's own embed.html
+    schedTitle: ''                  // the private schedule page's title
   };
 
   var ui = {
@@ -44,7 +45,8 @@ window.ASTShareUI = (function () {
     rows: [],
     more: 0,
     fontsReady: null,               // a promise, resolved once per page
-    lastFocus: null
+    lastFocus: null,
+    sched: { picked: null, more: false }   // picked: { showId: true }, null = not chosen yet
   };
 
   /* ======================================================================
@@ -304,9 +306,95 @@ window.ASTShareUI = (function () {
     ui.tab = tab;
     [['card', '#shrTabCard', '#shrPaneCard'],
      ['text', '#shrTabText', '#shrPaneText'],
-     ['embed', '#shrTabEmbed', '#shrPaneEmbed']].forEach(function (t) {
+     ['embed', '#shrTabEmbed', '#shrPaneEmbed'],
+     ['sched', '#shrTabSched', '#shrPaneSched']].forEach(function (t) {
       $(t[1]).setAttribute('aria-selected', String(t[0] === tab));
       $(t[2]).hidden = t[0] !== tab;
+    });
+    /* The private link picks its own shows; the shared choices and the
+       social buttons are about the public list, so they step aside. */
+    var sched = tab === 'sched';
+    $('#shrCommon').hidden = sched;
+    $('.shr-share').hidden = sched;
+    if (sched) { $('#shrSelNote').hidden = true; paintSched(); }
+    else note('#shrSelNote', selectionNote());
+  }
+
+  /* ======================================================================
+     7b. PRIVATE LINK — a schedule page for a friend (schedule-link.js)
+     ====================================================================== */
+  var SC = window.ASTSchedule;
+  function schedCandidates() { return SC.candidates(ui.shows); }
+  function schedPicked() {
+    var all = schedCandidates();
+    if (!ui.sched.picked) {
+      ui.sched.picked = {};
+      all.forEach(function (s) { if (s.status === 'accepted') ui.sched.picked[s.id] = true; });
+    }
+    return all.filter(function (s) { return ui.sched.picked[s.id]; });
+  }
+  function paintSched() {
+    var host = $('#shrSchedList');
+    var all = schedCandidates();
+    schedPicked();
+    host.textContent = '';
+    var hiddenCount = 0;
+    all.forEach(function (s) {
+      if (s.status === 'interested' && !ui.sched.more && !ui.sched.picked[s.id]) { hiddenCount++; return; }
+      var row = document.createElement('label');
+      row.className = 'shr-sched-row';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!ui.sched.picked[s.id];
+      box.setAttribute('data-id', s.id);
+      box.addEventListener('change', function () {
+        if (box.checked) ui.sched.picked[s.id] = true; else delete ui.sched.picked[s.id];
+        schedNote();
+      });
+      var txt = document.createElement('span');
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = SC.tidyName(s.name);
+      var st = SC.STATUS[s.status];
+      var mt = document.createElement('span'); mt.className = 'mt';
+      mt.textContent = [A.fmtRange(s.startDate, s.endDate), [s.city, s.state].filter(Boolean).join(', '),
+                        st.note ? 'shows as \u201c' + st.note + '\u201d' : ''].filter(Boolean).join('  \u00b7  ');
+      txt.appendChild(nm); txt.appendChild(mt);
+      row.appendChild(box); row.appendChild(txt);
+      host.appendChild(row);
+    });
+    if (!host.children.length) {
+      var p = document.createElement('p'); p.className = 'shr-sched-empty';
+      p.textContent = all.length ? 'Tick "Also list shows I have not applied to yet" to pick from them.'
+                                 : 'No upcoming shows to put on a page yet.';
+      host.appendChild(p);
+    }
+    $('#shrSchedMore').checked = ui.sched.more;
+    $('#shrSchedMore').parentNode.hidden = !hiddenCount && !ui.sched.more;
+    $('#shrSchedTitle').value = ui.prefs.schedTitle;
+    $('#shrSchedSend').hidden = !navigator.share;
+    schedNote();
+  }
+  function schedNote() {
+    var n = schedPicked().length;
+    note('#shrSchedNote', n ? n + (n === 1 ? ' show' : ' shows') + ' on the page.' : 'Tick at least one show.');
+    schedLink();
+  }
+  /* The link is made as soon as the ticks or the title change, not on the
+     button press: an iPhone copies or shares only straight from a tap, and
+     compressing the schedule takes a moment. */
+  var schedTurn = 0;
+  function schedLink() {
+    var turn = ++schedTurn;
+    ui.sched.url = '';
+    $('#shrSchedOpen').hidden = true;
+    var rows = schedPicked();
+    if (!rows.length) return Promise.resolve('');
+    var page = /^https?:/.test(location.protocol) ? location.href : 'https://example.invalid/';
+    return SC.encode(SC.pack(rows, { title: ui.prefs.schedTitle })).then(function (enc) {
+      if (turn !== schedTurn) return ui.sched.url;
+      ui.sched.url = SC.link(page, enc);
+      var open = $('#shrSchedOpen');
+      open.href = ui.sched.url; open.hidden = false;
+      return ui.sched.url;
     });
   }
 
@@ -339,6 +427,7 @@ window.ASTShareUI = (function () {
     ui.lastFocus = document.activeElement;
     ui.prefs = loadPrefs();
     ui.shows = host.getShows() || [];
+    ui.sched = { picked: null, more: false, url: '' };
     if (!ui.prefs.statusMode) ui.prefs.statusMode = S.defaultStatusMode(ui.shows);
     paintControls();
     setTab('card');
@@ -372,6 +461,29 @@ window.ASTShareUI = (function () {
     $('#shrTabCard').addEventListener('click', function () { setTab('card'); });
     $('#shrTabText').addEventListener('click', function () { setTab('text'); });
     $('#shrTabEmbed').addEventListener('click', function () { setTab('embed'); });
+    $('#shrTabSched').addEventListener('click', function () { setTab('sched'); });
+    $('#shrSchedMore').addEventListener('change', function (e) { ui.sched.more = e.target.checked; paintSched(); });
+    $('#shrSchedTitle').addEventListener('input', function (e) { ui.prefs.schedTitle = e.target.value; schedLink(); });
+    $('#shrSchedTitle').addEventListener('change', savePrefs);
+    function withLink(fn) {
+      if (ui.sched.url) return fn(ui.sched.url);
+      schedLink().then(function (url) {
+        if (!url) return status('Tick at least one show first.');
+        status('The link is ready. Tap again.');
+      });
+    }
+    $('#shrSchedCopy').addEventListener('click', function () {
+      withLink(function (url) {
+        copyText(url, 'Link').then(function () {
+          status('Link copied. Paste it into a text or an email; whoever opens it sees the page.');
+        });
+      });
+    });
+    $('#shrSchedSend').addEventListener('click', function () {
+      withLink(function (url) {
+        navigator.share({ title: ui.prefs.schedTitle || 'My show schedule', url: url }).catch(function () {});
+      });
+    });
     $('#shrClose').addEventListener('click', close);
     $('#shrDone').addEventListener('click', close);
 

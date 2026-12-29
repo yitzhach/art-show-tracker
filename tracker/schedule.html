@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A show schedule, shared by the artist.">
+<meta property="og:title" content="Show schedule">
+<meta property="og:description" content="Where the shows are this season: a list, a calendar and a map.">
+<title>Show schedule</title>
+<!-- ==========================================================================
+     A private schedule page (schedule-link.js says how the link works).
+
+     The schedule is in the address after "#s=", which browsers never send to
+     a server. Read-only: no account, no storage, and nothing here links into
+     the tracker app. Three views of the same shows: list, calendar and map;
+     every show opens a card with its dates, its town, its own website,
+     directions and "Add to calendar".
+     ========================================================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap">
+<style>
+  :root {
+    --ink:#171717; --muted:#6b6b6b; --line:#e7e5e4; --bg:#fafaf9; --card:#ffffff;
+    --accent:#2f5d4f; --accent-soft:#e6efeb; --tbd:#8a6a1f; --tbd-soft:#f6efdc;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f5f5f4; --muted:#a3a3a3; --line:#2a2a2a; --bg:#111111; --card:#1a1a1a;
+            --accent:#8fc0ab; --accent-soft:#1d2a25; --tbd:#d9b45c; --tbd-soft:#2b2516; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); }
+  body {
+    font: 400 15px/1.55 "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 48px; }
+  .kicker { font-size:11px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); margin:0 0 10px; }
+  h1 { font-weight:300; font-size:30px; line-height:1.2; margin:0 0 6px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0 0 22px; font-size:14px; }
+
+  .views { display:flex; gap:4px; padding:4px; background:var(--card); border:1px solid var(--line);
+           border-radius:999px; width:max-content; max-width:100%; margin:0 0 22px; }
+  .views button { font:inherit; font-size:13px; font-weight:600; letter-spacing:.04em; border:0; background:transparent;
+                  color:var(--muted); padding:8px 18px; border-radius:999px; cursor:pointer; }
+  .views button[aria-selected="true"] { background:var(--accent); color:var(--bg); }
+
+  /* ---- list ---- */
+  .month { font-size:11px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin:26px 0 8px; }
+  .month:first-child { margin-top:0; }
+  .show { display:flex; gap:16px; align-items:center; width:100%; text-align:left; font:inherit; color:inherit;
+          background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 10px; cursor:pointer; }
+  .show:hover { border-color:var(--muted); }
+  .date { flex:0 0 58px; text-align:center; border-right:1px solid var(--line); padding-right:14px; }
+  .date .m { display:block; font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); }
+  .date .d { display:block; font-size:19px; font-weight:400; line-height:1.25; white-space:nowrap; }
+  .info { flex:1; min-width:0; }
+  .info .name { font-size:16px; font-weight:400; line-height:1.35; }
+  .info .place { font-size:13px; color:var(--muted); margin-top:2px; }
+  .chip { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; letter-spacing:.06em;
+          padding:2px 9px; border-radius:999px; background:var(--tbd-soft); color:var(--tbd); }
+  .chev { color:var(--muted); flex:0 0 auto; }
+
+  /* ---- calendar ---- */
+  .cal { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:0 0 16px; }
+  .cal h2 { font-size:15px; font-weight:600; margin:0 0 12px; letter-spacing:.02em; }
+  .grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; }
+  .dow { font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); text-align:center; padding:2px 0 6px; }
+  .day { aspect-ratio: 1 / 1; border-radius:8px; display:flex; align-items:center; justify-content:center;
+         font:inherit; font-size:13px; color:var(--muted); background:transparent; border:0; padding:0; }
+  .day.on { background:var(--accent); color:var(--bg); font-weight:600; cursor:pointer; }
+  .day.on.tbd { background:var(--tbd-soft); color:var(--tbd); box-shadow: inset 0 0 0 1px var(--tbd); }
+  .day.empty { visibility:hidden; }
+  .cal-list { list-style:none; margin:14px 0 0; padding:0; border-top:1px solid var(--line); }
+  .cal-list li { padding:9px 0 0; }
+  .cal-list button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+  .cal-list .when { font-size:12px; font-weight:600; color:var(--accent); margin-right:8px; }
+
+  /* ---- map ---- */
+  #map { height: min(68vh, 560px); border-radius:14px; border:1px solid var(--line); overflow:hidden; background:var(--card); }
+  .pin { width:28px; height:28px; border-radius:14px; white-space:nowrap; background:var(--accent); color:#fff; display:flex; align-items:center;
+         justify-content:center; font:600 12px/1 "Montserrat", sans-serif; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .pin.tbd { background:#b8892a; }
+  .pop-rule { border:0; border-top:1px solid #ddd; margin:8px 0; }
+  .map-note { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  .leaflet-popup-content { font: 400 14px/1.45 "Montserrat", sans-serif; }
+  .leaflet-popup-content button { font:inherit; font-weight:600; color:#2f5d4f; background:none; border:0; padding:6px 0 0; cursor:pointer; }
+
+  /* ---- show card ---- */
+  dialog { border:0; padding:0; width:min(520px, calc(100% - 24px)); border-radius:18px; background:var(--card); color:var(--ink);
+           box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .card { position:relative; padding:24px 22px 20px; }
+  .card h3 { font-weight:400; font-size:22px; line-height:1.3; margin:6px 0 14px; }
+  .facts { margin:0 0 18px; display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:14px; }
+  .facts dt { color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; padding-top:3px; }
+  .facts dd { margin:0; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; }
+  .btn { font:inherit; font-size:14px; font-weight:600; text-decoration:none; border-radius:999px; padding:10px 16px; cursor:pointer;
+         border:1px solid var(--line); background:transparent; color:var(--ink); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .close { position:absolute; top:10px; right:12px; font:inherit; font-size:22px; line-height:1; background:none; border:0; color:var(--muted); cursor:pointer; padding:6px; }
+
+  .foot { color:var(--muted); font-size:12px; letter-spacing:.04em; margin-top:30px; }
+  .msg { color:var(--muted); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="kicker">Show schedule</p>
+  <h1 id="title">Show schedule</h1>
+  <p class="sub" id="sub"></p>
+
+  <div id="body" hidden>
+    <div class="views" role="tablist" aria-label="How to see the shows">
+      <button type="button" role="tab" id="tabList" aria-selected="true">List</button>
+      <button type="button" role="tab" id="tabCal" aria-selected="false">Calendar</button>
+      <button type="button" role="tab" id="tabMap" aria-selected="false">Map</button>
+    </div>
+    <section id="viewList" role="tabpanel" aria-labelledby="tabList"></section>
+    <section id="viewCal" role="tabpanel" aria-labelledby="tabCal" hidden></section>
+    <section id="viewMap" role="tabpanel" aria-labelledby="tabMap" hidden>
+      <div id="map"></div>
+      <p class="map-note" id="mapNote"></p>
+    </section>
+    <p class="foot" id="foot"></p>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+</main>
+
+<dialog id="showCard" aria-labelledby="cardName">
+  <div class="card">
+    <button class="close" type="button" id="cardClose" aria-label="Close">&times;</button>
+    <p class="kicker" id="cardKicker"></p>
+    <h3 id="cardName"></h3>
+    <dl class="facts" id="cardFacts"></dl>
+    <div class="acts" id="cardActs"></div>
+  </div>
+</dialog>
+
+<script src="schedule-link.js?v=06aba522"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var data = null, mapMade = false;
+
+  function day(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function isoOf(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function place(s) { return [s.city, s.state].filter(Boolean).join(', '); }
+  function range(s) {
+    var a = day(s.startDate), b = day(s.endDate);
+    if (+a === +b) return MON[a.getMonth()] + ' ' + a.getDate();
+    if (a.getMonth() === b.getMonth()) return MON[a.getMonth()] + ' ' + a.getDate() + '–' + b.getDate();
+    return MON[a.getMonth()] + ' ' + a.getDate() + ' – ' + MON[b.getMonth()] + ' ' + b.getDate();
+  }
+  function longRange(s) {
+    var a = day(s.startDate), b = day(s.endDate);
+    var one = function (d) { return DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); };
+    return (+a === +b ? one(a) : one(a) + ' – ' + one(b)) + ', ' + b.getFullYear();
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function fail(text) { $('body').hidden = true; $('sub').textContent = ''; $('msg').textContent = text; $('msg').hidden = false; }
+
+  /* ---- list ------------------------------------------------------------- */
+  function paintList() {
+    var host = $('viewList'); host.textContent = '';
+    var last = '';
+    data.shows.forEach(function (s, i) {
+      var d = day(s.startDate), key = d.getFullYear() + '-' + d.getMonth();
+      if (key !== last) { host.appendChild(el('h2', 'month', MONTH[d.getMonth()] + ' ' + d.getFullYear())); last = key; }
+      var b = el('button', 'show'); b.type = 'button';
+      var dt = el('span', 'date');
+      dt.appendChild(el('span', 'm', MON[d.getMonth()]));
+      var e = day(s.endDate);
+      dt.appendChild(el('span', 'd', +d === +e ? String(d.getDate()) :
+        (d.getMonth() === e.getMonth() ? d.getDate() + '–' + e.getDate() : d.getDate() + '+')));
+      var info = el('span', 'info');
+      info.appendChild(el('span', 'name', s.name)); info.lastChild.style.display = 'block';
+      if (place(s)) { info.appendChild(el('span', 'place', place(s))); info.lastChild.style.display = 'block'; }
+      if (s.note) info.appendChild(el('span', 'chip', s.note));
+      b.appendChild(dt); b.appendChild(info);
+      var chev = el('span', 'chev'); chev.setAttribute('aria-hidden', 'true'); chev.textContent = '›'; b.appendChild(chev);
+      b.addEventListener('click', function () { openCard(i); });
+      host.appendChild(b);
+    });
+  }
+
+  /* ---- calendar --------------------------------------------------------- */
+  function paintCal() {
+    var host = $('viewCal'); host.textContent = '';
+    var first = day(data.shows[0].startDate);
+    var lastEnd = data.shows.reduce(function (m, s) { return s.endDate > m ? s.endDate : m; }, data.shows[0].endDate);
+    var end = day(lastEnd);
+    var byDay = {};
+    data.shows.forEach(function (s, i) {
+      for (var d = day(s.startDate); d <= day(s.endDate); d.setDate(d.getDate() + 1)) {
+        var k = isoOf(d); (byDay[k] = byDay[k] || []).push(i);
+      }
+    });
+    for (var m = new Date(first.getFullYear(), first.getMonth(), 1); m <= end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+      var box = el('div', 'cal');
+      box.appendChild(el('h2', null, MONTH[m.getMonth()] + ' ' + m.getFullYear()));
+      var g = el('div', 'grid');
+      DOW.forEach(function (w) { g.appendChild(el('div', 'dow', w.charAt(0))); });
+      for (var pad = 0; pad < m.getDay(); pad++) g.appendChild(el('div', 'day empty'));
+      var days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+      var inMonth = [];
+      for (var n = 1; n <= days; n++) {
+        var k = isoOf(new Date(m.getFullYear(), m.getMonth(), n));
+        var hits = byDay[k];
+        var c = el(hits ? 'button' : 'div', 'day' + (hits ? ' on' : ''), String(n));
+        if (hits) {
+          var s = data.shows[hits[0]];
+          if (s.status !== 'accepted') c.className += ' tbd';
+          c.type = 'button';
+          c.setAttribute('aria-label', n + ' ' + MONTH[m.getMonth()] + ': ' + hits.map(function (i) { return data.shows[i].name; }).join(', '));
+          (function (i) { c.addEventListener('click', function () { openCard(i); }); })(hits[0]);
+          hits.forEach(function (i) { if (inMonth.indexOf(i) === -1) inMonth.push(i); });
+        }
+        g.appendChild(c);
+      }
+      box.appendChild(g);
+      if (inMonth.length) {
+        var ul = el('ul', 'cal-list');
+        inMonth.forEach(function (i) {
+          var s = data.shows[i], li = el('li'), b = el('button'); b.type = 'button';
+          b.appendChild(el('span', 'when', range(s)));
+          b.appendChild(document.createTextNode(s.name + (s.note ? ' (' + s.label.toLowerCase() + ')' : '')));
+          b.addEventListener('click', function () { openCard(i); });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+      host.appendChild(box);
+    }
+  }
+
+  /* ---- map: Leaflet, loaded the first time the map is opened ------------- */
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css';
+      document.head.appendChild(css);
+      var js = document.createElement('script'); js.src = 'vendor/leaflet/leaflet.js';
+      js.onload = res; js.onerror = rej; document.head.appendChild(js);
+    });
+  }
+  function paintMap() {
+    if (mapMade) return;
+    mapMade = true;
+    var pinned = data.shows.map(function (s, i) { return { s: s, i: i }; }).filter(function (p) { return p.s.lat !== null && p.s.lng !== null; });
+    var missing = data.shows.length - pinned.length;
+    $('mapNote').textContent = missing ? missing + (missing === 1 ? ' show has' : ' shows have') + ' no place on the map yet; the list has every show.' : '';
+    if (!pinned.length) { $('map').hidden = true; $('mapNote').textContent = 'These shows have no places on the map yet. The list and the calendar have them all.'; return; }
+    loadLeaflet().then(function () {
+      var L = window.L;
+      var map = L.map('map', { scrollWheelZoom: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      // Shows in the same town share one pin, so none hides under another.
+      var spots = [], at = {};
+      pinned.forEach(function (p) {
+        var key = p.s.lat.toFixed(3) + ',' + p.s.lng.toFixed(3);
+        if (!at[key]) { at[key] = { lat: p.s.lat, lng: p.s.lng, list: [] }; spots.push(at[key]); }
+        at[key].list.push(p);
+      });
+      var pts = [];
+      spots.forEach(function (spot) {
+        var nums = spot.list.map(function (p) { return p.i + 1; });
+        var tbd = spot.list.every(function (p) { return p.s.status !== 'accepted'; });
+        var label = nums.join(', ');
+        var wide = Math.max(28, 12 + label.length * 7);
+        var icon = L.divIcon({ className: '', html: '<div class="pin' + (tbd ? ' tbd' : '') + '" style="width:' + wide + 'px">' + label + '</div>',
+                               iconSize: [wide, 28], iconAnchor: [wide / 2, 14], popupAnchor: [0, -14] });
+        var box = el('div');
+        spot.list.forEach(function (p, k) {
+          if (k) box.appendChild(el('hr', 'pop-rule'));
+          box.appendChild(el('strong', null, p.s.name)); box.appendChild(el('br'));
+          box.appendChild(document.createTextNode(range(p.s) + (place(p.s) ? ' · ' + place(p.s) : '')));
+          if (p.s.note) { box.appendChild(el('br')); box.appendChild(el('em', null, p.s.note)); }
+          box.appendChild(el('br'));
+          var more = el('button', null, 'Details'); more.type = 'button';
+          more.addEventListener('click', function () { openCard(p.i); });
+          box.appendChild(more);
+        });
+        var title = spot.list.map(function (p) { return p.s.name; }).join(' / ');
+        L.marker([spot.lat, spot.lng], { icon: icon, title: title }).addTo(map).bindPopup(box);
+        pts.push([spot.lat, spot.lng]);
+      });
+      if (pts.length === 1) map.setView(pts[0], 9); else map.fitBounds(pts, { padding: [36, 36], maxZoom: 9 });
+    }, function () {
+      $('map').hidden = true; $('mapNote').textContent = 'The map could not load. The list and the calendar have every show.';
+    });
+  }
+
+  /* ---- one show's card --------------------------------------------------- */
+  function ics(s) {
+    var stamp = function (iso) { return iso.replace(/-/g, ''); };
+    var after = day(s.endDate); after.setDate(after.getDate() + 1);
+    var clean = function (t) { return String(t).replace(/[\\;,]/g, function (c) { return '\\' + c; }).replace(/\r?\n/g, ' '); };
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Show schedule//EN', 'BEGIN:VEVENT',
+      'UID:' + stamp(s.startDate) + '-' + Math.random().toString(36).slice(2) + '@show-schedule',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''),
+      'DTSTART;VALUE=DATE:' + stamp(s.startDate), 'DTEND;VALUE=DATE:' + stamp(isoOf(after)),
+      'SUMMARY:' + clean(s.name)];
+    if (place(s)) lines.push('LOCATION:' + clean(place(s)));
+    if (s.url) lines.push('URL:' + s.url);
+    lines.push('END:VEVENT', 'END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+  function openCard(i) {
+    var s = data.shows[i];
+    $('cardKicker').textContent = s.status === 'accepted' ? 'Confirmed' : s.label;
+    $('cardName').textContent = s.name;
+    var dl = $('cardFacts'); dl.textContent = '';
+    var add = function (k, v) { if (!v) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); };
+    add('When', longRange(s));
+    add('Where', place(s));
+    if (s.note) add('Status', s.note);
+    var acts = $('cardActs'); acts.textContent = '';
+    if (s.url) {
+      var w = el('a', 'btn primary', 'The show\u2019s website'); w.href = s.url; w.target = '_blank'; w.rel = 'noopener noreferrer';
+      acts.appendChild(w);
+    }
+    if (place(s)) {
+      var dir = el('a', 'btn', 'Directions');
+      dir.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + ', ' + place(s));
+      dir.target = '_blank'; dir.rel = 'noopener noreferrer';
+      acts.appendChild(dir);
+    }
+    var cal = el('button', 'btn', 'Add to calendar'); cal.type = 'button';
+    cal.addEventListener('click', function () {
+      var blob = new Blob([ics(s)], { type: 'text/calendar' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = s.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+    acts.appendChild(cal);
+    var d = $('showCard');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  $('cardClose').addEventListener('click', function () { $('showCard').close ? $('showCard').close() : $('showCard').removeAttribute('open'); });
+  $('showCard').addEventListener('click', function (e) { if (e.target === this && this.close) this.close(); });
+
+  /* ---- views ------------------------------------------------------------ */
+  function setView(v) {
+    [['list', 'tabList', 'viewList'], ['cal', 'tabCal', 'viewCal'], ['map', 'tabMap', 'viewMap']].forEach(function (t) {
+      $(t[1]).setAttribute('aria-selected', String(t[0] === v));
+      $(t[2]).hidden = t[0] !== v;
+    });
+    if (v === 'map') paintMap();
+  }
+  $('tabList').addEventListener('click', function () { setView('list'); });
+  $('tabCal').addEventListener('click', function () { setView('cal'); });
+  $('tabMap').addEventListener('click', function () { setView('map'); });
+
+  function show(d) {
+    data = d;
+    var title = d.title || 'Show schedule';
+    $('title').textContent = title;
+    document.title = title;
+    var a = day(d.shows[0].startDate), z = day(d.shows[d.shows.length - 1].endDate);
+    var n = d.shows.length;
+    $('sub').textContent = n + (n === 1 ? ' show' : ' shows') + ', ' + MON[a.getMonth()] + ' ' + a.getDate() +
+      (+a === +z ? '' : ' – ' + MON[z.getMonth()] + ' ' + z.getDate()) + ', ' + z.getFullYear();
+    if (d.made) { var m = day(d.made); $('foot').textContent = 'Shared ' + MONTH[m.getMonth()] + ' ' + m.getDate() + ', ' + m.getFullYear() + '. Dates can change; each show\u2019s own website has the latest.'; }
+    paintList(); paintCal();
+    $('body').hidden = false;
+  }
+
+  function load() {
+    ASTSchedule.decode(location.hash).then(function (d) {
+      if (!d) return fail('This link is incomplete. Ask the person who sent it for a new one.');
+      show(d);
+    }, function () {
+      fail('This browser is too old to open this link. Try it in an up-to-date Safari, Chrome or Firefox.');
+    });
+  }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  load();
+})();
+</script>
+</body>
+</html>

@@ -723,6 +723,13 @@ body.is-splitting-v .leaflet-container { pointer-events:none; }
   border:1px solid var(--line); background:var(--surface); padding:18px 20px;
 }
 .shr-share { border-top:1px solid var(--line); margin-top:26px; }
+.shr-sched-list { border:1px solid var(--line); border-radius:var(--radius, 8px); max-height:320px; overflow:auto; margin:0 0 12px; }
+.shr-sched-row { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-top:1px solid var(--line); cursor:pointer; }
+.shr-sched-row:first-child { border-top:none; }
+.shr-sched-row input { margin-top:3px; }
+.shr-sched-row .nm { display:block; font-size:14px; }
+.shr-sched-row .mt { display:block; font-size:12px; color:var(--muted); }
+.shr-sched-empty { padding:12px; color:var(--muted); font-size:13px; margin:0; }
 #shareModal .btn-row .btn { flex:0 1 auto; }
 .btn.is-off { opacity:.5; }
 .shr-status { margin:0; }
