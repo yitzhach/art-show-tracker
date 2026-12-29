@@ -82,9 +82,10 @@
 
   /* ---- map ---- */
   #map { height: min(68vh, 560px); border-radius:14px; border:1px solid var(--line); overflow:hidden; background:var(--card); }
-  .pin { width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center;
+  .pin { width:28px; height:28px; border-radius:14px; white-space:nowrap; background:var(--accent); color:#fff; display:flex; align-items:center;
          justify-content:center; font:600 12px/1 "Montserrat", sans-serif; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.3); }
   .pin.tbd { background:#b8892a; }
+  .pop-rule { border:0; border-top:1px solid #ddd; margin:8px 0; }
   .map-note { color:var(--muted); font-size:13px; margin:10px 0 0; }
   .leaflet-popup-content { font: 400 14px/1.45 "Montserrat", sans-serif; }
   .leaflet-popup-content button { font:inherit; font-weight:600; color:#2f5d4f; background:none; border:0; padding:6px 0 0; cursor:pointer; }
@@ -142,7 +143,7 @@
   </div>
 </dialog>
 
-<script src="schedule-link.js?v=e2b71af2"></script>
+<script src="schedule-link.js?v=06aba522"></script>
 <script>
 (function () {
   'use strict';
@@ -267,20 +268,35 @@
       var map = L.map('map', { scrollWheelZoom: false });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      // Shows in the same town share one pin, so none hides under another.
+      var spots = [], at = {};
+      pinned.forEach(function (p) {
+        var key = p.s.lat.toFixed(3) + ',' + p.s.lng.toFixed(3);
+        if (!at[key]) { at[key] = { lat: p.s.lat, lng: p.s.lng, list: [] }; spots.push(at[key]); }
+        at[key].list.push(p);
+      });
       var pts = [];
-      pinned.forEach(function (p, n) {
-        var icon = L.divIcon({ className: '', html: '<div class="pin' + (p.s.status !== 'accepted' ? ' tbd' : '') + '">' + (p.i + 1) + '</div>',
-                               iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+      spots.forEach(function (spot) {
+        var nums = spot.list.map(function (p) { return p.i + 1; });
+        var tbd = spot.list.every(function (p) { return p.s.status !== 'accepted'; });
+        var label = nums.join(', ');
+        var wide = Math.max(28, 12 + label.length * 7);
+        var icon = L.divIcon({ className: '', html: '<div class="pin' + (tbd ? ' tbd' : '') + '" style="width:' + wide + 'px">' + label + '</div>',
+                               iconSize: [wide, 28], iconAnchor: [wide / 2, 14], popupAnchor: [0, -14] });
         var box = el('div');
-        box.appendChild(el('strong', null, p.s.name)); box.appendChild(el('br'));
-        box.appendChild(document.createTextNode(range(p.s) + (place(p.s) ? ' · ' + place(p.s) : '')));
-        if (p.s.note) { box.appendChild(el('br')); box.appendChild(el('em', null, p.s.note)); }
-        box.appendChild(el('br'));
-        var more = el('button', null, 'Details'); more.type = 'button';
-        more.addEventListener('click', function () { openCard(p.i); });
-        box.appendChild(more);
-        L.marker([p.s.lat, p.s.lng], { icon: icon, title: p.s.name }).addTo(map).bindPopup(box);
-        pts.push([p.s.lat, p.s.lng]);
+        spot.list.forEach(function (p, k) {
+          if (k) box.appendChild(el('hr', 'pop-rule'));
+          box.appendChild(el('strong', null, p.s.name)); box.appendChild(el('br'));
+          box.appendChild(document.createTextNode(range(p.s) + (place(p.s) ? ' · ' + place(p.s) : '')));
+          if (p.s.note) { box.appendChild(el('br')); box.appendChild(el('em', null, p.s.note)); }
+          box.appendChild(el('br'));
+          var more = el('button', null, 'Details'); more.type = 'button';
+          more.addEventListener('click', function () { openCard(p.i); });
+          box.appendChild(more);
+        });
+        var title = spot.list.map(function (p) { return p.s.name; }).join(' / ');
+        L.marker([spot.lat, spot.lng], { icon: icon, title: title }).addTo(map).bindPopup(box);
+        pts.push([spot.lat, spot.lng]);
       });
       if (pts.length === 1) map.setView(pts[0], 9); else map.fitBounds(pts, { padding: [36, 36], maxZoom: 9 });
     }, function () {

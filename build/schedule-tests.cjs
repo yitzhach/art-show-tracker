@@ -187,6 +187,26 @@ const SHOWS = [
   await f.click('.leaflet-popup-content button');
   check('a pin opens the show\'s card', (await f.textContent('#cardName')) === 'Harbor Light Festival');
 
+  console.log('\n-- shows in the same town');
+  const twin = SHOWS.slice(0, 3).map(s => Object.assign({}, s, {
+    startDate: s.startDate.replace(/^2027/, String(y)), endDate: (s.endDate || '').replace(/^2027/, String(y)),
+    lat: s.id === 's3' ? 28.0 : 26.1, lng: s.id === 's3' ? -82.5 : -81.8 }));
+  const encTwin = await SC.encode(SC.pack(twin, { title: 'Two in one town' }));
+  const t = await ctx.newPage();
+  watch(t);
+  await t.goto(ROOT + 'schedule.html#s=' + encTwin, { waitUntil: 'load' });
+  await t.waitForTimeout(300);
+  await t.click('#tabMap');
+  await t.waitForTimeout(800);
+  const twinPins = await t.$$eval('#map .pin', els => els.map(e => e.textContent));
+  check('two shows in one town share a pin that names both', twinPins.join('|') === '1, 2|3', twinPins.join('|'));
+  await t.click('#map .pin >> nth=0');
+  await t.waitForTimeout(300);
+  const btns = await t.$$('.leaflet-popup-content button');
+  check('that pin lists both shows', btns.length === 2, String(btns.length));
+  await btns[1].click();
+  check('the second show opens its own card', (await t.textContent('#cardName')) === 'Harbor Light Festival');
+
   console.log('\n-- a broken link');
   const g = await ctx.newPage();
   watch(g);
