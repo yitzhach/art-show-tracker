@@ -59,6 +59,34 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   check('the first show is on the first screen, near the top', first.y < first.vh * 0.45, JSON.stringify(first));
   check('the info button is big enough to tap', first.small === 0);
 
+  console.log('\n-- the Map button, at the very top');
+  const atTop = () => p.evaluate(() => {
+    const b = document.querySelector('#btnPhoneMap').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), t = document.querySelector('.brand h1');
+    return { inHeader: b.top >= h.top && b.bottom <= h.bottom && b.left >= 0 && b.right <= innerWidth, tall: b.height,
+      hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.id === 'btnPhoneMap',
+      name: t.scrollWidth <= t.clientWidth, head: Math.round(h.height), side: document.documentElement.scrollWidth - innerWidth };
+  });
+  const okTop = r => r.inHeader && r.hit && r.tall >= 44 && r.name && r.head <= 72 && r.side <= 0;
+  let top = await atTop();
+  check('it is in the header, big enough to tap, and the name still fits', okTop(top), JSON.stringify(top));
+  await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await p.waitForTimeout(150);
+  top = await atTop();
+  check('and is still there at the bottom of the page', await p.evaluate(() => scrollY > 100) && okTop(top), JSON.stringify(top));
+  await p.evaluate(() => scrollTo(0, 0));
+  /* The fullest header: signed in (the assistant's button) and in Summer. */
+  await p.evaluate(() => { AST.Ledger.set('summer'); });
+  await p.reload({ waitUntil: 'load' });
+  await p.evaluate(() => {
+    const a = document.createElement('button'); a.className = 'assistant-top'; a.style.cssText = 'width:34px;height:34px;padding:0;border:1px solid';
+    document.querySelector('.header-actions').appendChild(a);
+  });
+  top = await atTop();
+  check('it all fits signed in, in the Summer ledger', okTop(top) && await p.isVisible('.nav-ledger-tag'), JSON.stringify(top));
+  await p.evaluate(() => { AST.Ledger.set(''); });
+  await p.reload({ waitUntil: 'load' });
+  await p.waitForSelector('.show-row');
+
   console.log('\n-- the map, full screen, with no Fullscreen API');
   await p.click('#btnPhoneMap');
   await p.waitForTimeout(600);
@@ -86,6 +114,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   await p.click('#navMenuBtn');
   const tools = await p.$$eval('.nav-tools .nav-action', els => els.filter(e => e.offsetParent).map(e => e.querySelector('.nav-item-label').textContent));
   check('the occasional tools are in it', ['Share my shows', 'Import a list', 'Back up', 'Restore', 'Light or dark'].every(t => tools.includes(t)), tools.join(', '));
+  check('and so is the map', await p.isVisible('#navMenuList .nav-item[href="map.html"]'));
   await p.click('#btnShare');
   await p.waitForTimeout(200);
   check('and work from there', await p.isVisible('#shareModal .modal-card'));
