@@ -1059,6 +1059,10 @@ html:not(.labs) .labs-only { display:none !important; }
   .header-actions { flex-wrap:nowrap; flex:0 0 auto; }
   /* Only the menu, the assistant and a page's own main button stay up here. */
   .header-actions > *:not(.nav-menu):not(.assistant-top):not(.phone-keep) { display:none !important; }
+  #btnPhoneMap { padding:0 12px; }
+  /* Summer's tag, the assistant and Map together leave the name less room. */
+  .app-header:has(#btnPhoneMap):has(.nav-ledger-tag) .header-actions { gap:6px; }
+  .app-header:has(#btnPhoneMap):has(.nav-ledger-tag) .brand h1 { font-size:13px; letter-spacing:.06em; }
   .nav-menu { flex:0 0 auto; position:static; }
   .nav-btn { width:auto; min-width:44px; padding:0 10px; border-color:var(--line); }
   .nav-btn-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
