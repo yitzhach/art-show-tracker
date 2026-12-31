@@ -1059,6 +1059,9 @@ html:not(.labs) .labs-only { display:none !important; }
   .header-actions { flex-wrap:nowrap; flex:0 0 auto; }
   /* Only the menu, the assistant and a page's own main button stay up here. */
   .header-actions > *:not(.nav-menu):not(.assistant-top):not(.phone-keep) { display:none !important; }
+  /* A sticky bar stays only as long as its parent does, and the body is one
+     screen tall: let it grow, or the bar leaves partway down a long season. */
+  body:has(#btnPhoneMap) { height:auto; min-height:100%; }
   #btnPhoneMap { padding:0 12px; }
   /* Summer's tag, the assistant and Map together leave the name less room. */
   .app-header:has(#btnPhoneMap):has(.nav-ledger-tag) .header-actions { gap:6px; }

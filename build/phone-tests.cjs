@@ -63,7 +63,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('  PASS  ' + n); }
   const atTop = () => p.evaluate(() => {
     const b = document.querySelector('#btnPhoneMap').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), t = document.querySelector('.brand h1');
     return { inHeader: b.top >= h.top && b.bottom <= h.bottom && b.left >= 0 && b.right <= innerWidth, tall: b.height,
-      hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).id === 'btnPhoneMap',
+      hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.id === 'btnPhoneMap',
       name: t.scrollWidth <= t.clientWidth, head: Math.round(h.height), side: document.documentElement.scrollWidth - innerWidth };
   });
   const okTop = r => r.inHeader && r.hit && r.tall >= 44 && r.name && r.head <= 72 && r.side <= 0;
